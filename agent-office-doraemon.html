@@ -1,0 +1,1886 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doraemon Office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky:   oklch(0.86 0.045 225);
+  --paper: oklch(0.975 0.008 80);
+  --paper-2: oklch(0.945 0.012 78);
+  --ink:   oklch(0.27 0.015 60);
+  --ink-2: oklch(0.47 0.015 60);
+  --ink-3: oklch(0.6 0.012 60);
+  --rule:  oklch(0.88 0.012 75);
+  --focus: oklch(0.55 0.13 250);
+  --hq:   oklch(0.64 0.14 238);
+  --res:  oklch(0.62 0.09 235);
+  --plan: oklch(0.66 0.13 355);
+  --eng:  oklch(0.72 0.14 90);
+  --qa:   oklch(0.66 0.15 55);
+  --rev:  oklch(0.5 0.03 260);
+  --ok:   oklch(0.58 0.13 150);
+  --bad:  oklch(0.56 0.17 28);
+  --ease: cubic-bezier(.22,1,.36,1);
+  --read: oklch(0.52 0.15 300);
+  --write: oklch(0.6 0.15 55);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:14px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;display:grid;grid-template-columns:1fr 340px;grid-template-rows:auto 1fr;overflow:hidden}
+header{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--rule)}
+.brand{font:12px "Silkscreen",monospace;letter-spacing:.04em;white-space:nowrap}
+.feature{display:flex;align-items:center;gap:14px;min-width:0;flex:1}
+.feature .name{font-weight:600;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;flex:none}
+.steps{display:flex;gap:4px;align-items:center;list-style:none;margin:0;padding:0;overflow:hidden}
+.steps li{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-3);padding:2px 8px;border-radius:4px;white-space:nowrap}
+.steps li .g{font-family:"IBM Plex Mono",monospace;width:1em;text-align:center}
+.steps li.doing{color:var(--ink);background:var(--paper-2)}
+.steps li.done{color:var(--ink-2)}
+.steps li.fail{color:var(--bad)}
+.steps li .who{font-size:11px;color:var(--ink-3);margin-left:2px}
+.steps .more{font-size:12px;color:var(--ink-3)}
+.mode{font:10px "Silkscreen",monospace;padding:1px 6px;border-radius:3px;border:1px solid var(--rule);color:var(--ink-3);margin-left:6px;vertical-align:1px}
+.mode.live{color:var(--paper);background:var(--ok);border-color:var(--ok)}
+.steps .sep{color:var(--rule)}
+.controls{display:flex;gap:4px}
+button{font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:4px 10px;cursor:pointer;transition:background .15s var(--ease)}
+button:hover{background:var(--paper-2)}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#stage{position:relative;min-width:0}
+#stage canvas{display:block;outline:none}
+#notice{position:absolute;inset:auto 16px 16px 16px;max-width:520px;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;display:none}
+#notice code{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--paper-2);padding:1px 5px;border-radius:3px}
+#loading{position:absolute;left:16px;bottom:16px;font:11px "Silkscreen",monospace;color:var(--ink-2)}
+aside{background:var(--paper);border-left:1px solid var(--rule);display:flex;flex-direction:column;min-height:0}
+aside h2{font:11px "Silkscreen",monospace;letter-spacing:.06em;color:var(--ink-3);margin:0;padding:14px 16px 6px}
+.team{list-style:none;margin:0;padding:0 8px 8px}
+.team li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer;transition:background .15s var(--ease)}
+.team li:hover,.team li.sel{background:var(--paper-2)}
+.team li.drop{outline:2px dashed var(--focus)}
+.av{width:28px;height:28px;border-radius:5px;display:grid;place-items:center;font:11px "Silkscreen",monospace;color:var(--paper)}
+.team .who{display:flex;gap:6px;align-items:baseline}
+.team .who b{font-weight:600}
+.team .who span{font-size:12px;color:var(--ink-3)}
+.team .doing{font-size:12.5px;color:var(--ink-2);display:flex;gap:6px;min-width:0}
+.team .doing .g{font-family:"IBM Plex Mono",monospace;flex:none;width:1.1em;text-align:center}
+.team .doing .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .doing code{font-family:"IBM Plex Mono",monospace;font-size:12px}
+.log{list-style:none;margin:0;padding:0 16px 16px;overflow:auto;flex:1;border-top:1px solid var(--rule)}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:12.5px;color:var(--ink-2)}
+.log li time{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3);padding-top:1px}
+.log li b{color:var(--ink);font-weight:600}
+.log li a{color:inherit;text-decoration-color:var(--rule)}
+.log li a:hover{text-decoration-color:currentColor}
+.log li code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink)}
+.log .k{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:0 4px;border-radius:3px;border:1px solid currentColor}
+.hint{font-size:12px;color:var(--ink-3);padding:0 16px 10px}
+.files{position:absolute;left:16px;top:16px;width:280px;max-height:min(46%,420px);display:flex;flex-direction:column;background:color-mix(in oklch,var(--paper) 94%,transparent);border:1px solid var(--rule);border-radius:8px;box-shadow:0 2px 10px oklch(0.3 0.02 60 / .08);font-size:12.5px;z-index:2}
+.files header{all:unset;display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--rule)}
+.files header b{font:11px "Silkscreen",monospace;letter-spacing:.06em;color:var(--ink-3);font-weight:400}
+.files header .root{flex:1;min-width:0;font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+.files header button{padding:0 7px;font-size:12px;line-height:20px}
+.files.collapsed .tree,.files.collapsed .legend{display:none}
+.files.collapsed header{border-bottom:0}
+.files .tree{list-style:none;margin:0;padding:6px 4px 6px 6px;overflow:auto;min-height:0}
+.files .tree li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:6px;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.files .tree li .n{overflow:hidden;text-overflow:ellipsis;font-family:"IBM Plex Mono",monospace;font-size:12px}
+.files .tree li.dir .n{color:var(--ink-2)}
+.files .tree li .g{font-family:"IBM Plex Mono",monospace;text-align:center;color:var(--ink-3)}
+.files .tree li.read .g{color:var(--read)} .files .tree li.write .g{color:var(--write)}
+.files .tree li .who{display:flex;gap:3px}
+.files .tree li .who i{width:8px;height:8px;border-radius:2px;display:block}
+.files .tree li.hot{background:linear-gradient(90deg,transparent,var(--hot),transparent);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+.files .tree li.hot.read{--hot:oklch(0.9 0.06 300 / .7)} .files .tree li.hot.write{--hot:oklch(0.9 0.08 60 / .8)}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){ .files .tree li.hot{animation:none;background:var(--hot)} }
+.files .empty{color:var(--ink-3);padding:8px 12px;font-size:12px}
+.files .legend{display:flex;gap:12px;padding:6px 12px 8px;border-top:1px solid var(--rule);font-size:11px;color:var(--ink-3)}
+.files .legend span b{font-family:"IBM Plex Mono",monospace;font-weight:400;margin-right:3px}
+@media (max-width:820px){ .files{width:min(280px,calc(100% - 32px));max-height:38%} }
+@media (max-width:820px){ body{grid-template-columns:1fr;grid-template-rows:auto 1fr 40vh} aside{border-left:0;border-top:1px solid var(--rule)} .steps{display:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">DORAEMON OFFICE <span id="mode" class="mode" title="DEMO = เดโมจำลอง · LIVE = ต่อกับ Claude Code จริงผ่าน hook">DEMO</span></div>
+  <div class="feature">
+    <span class="name" id="featName">กำลังเตรียมออฟฟิศ</span>
+    <ol class="steps" id="steps"></ol>
+  </div>
+  <div class="controls">
+    <button id="pause" aria-pressed="false">หยุด</button>
+    <button id="speed" title="ความเร็ว">1×</button>
+    <button id="view" title="มุมกล้องเริ่มต้น">มุมเริ่มต้น</button>
+  </div>
+</header>
+<main id="stage">
+  <div id="loading">LOADING ASSETS…</div>
+  <section id="files" class="files" aria-label="ไฟล์ที่ทีมกำลังทำงานด้วย">
+    <header><b>FILES</b><span class="root" id="filesRoot" title=""></span><button id="filesToggle" aria-expanded="true" title="ย่อ/ขยาย">–</button></header>
+    <ul class="tree" id="fileTree"><li class="empty">ยังไม่มีไฟล์ในงานนี้</li></ul>
+    <div class="legend"><span><b style="color:var(--read)">⌕</b>อ่าน/ค้น</span><span><b style="color:var(--write)">✎</b>เขียน</span><span>▢ = ใครแตะ</span></div>
+  </section>
+  <div id="notice"></div>
+</main>
+<aside>
+  <h2>TEAM</h2>
+  <ul class="team" id="team"></ul>
+  <div class="hint">คลิกเพื่อตามดู · ลากไฟล์ .glb มาวางเพื่อเปลี่ยนโมเดล</div>
+  <h2>LOG</h2>
+  <ul class="log" id="log"></ul>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// OKLCH → three.Color via a 1px canvas (browser does the conversion)
+const toColor = (() => { const c=document.createElement('canvas').getContext('2d'); return s => { c.fillStyle=s; c.fillRect(0,0,1,1); const d=c.getImageData(0,0,1,1).data; return new THREE.Color(d[0]/255,d[1]/255,d[2]/255); }; })();
+const cssHex = s => '#'+toColor(s.startsWith('--')?css(s):s).getHexString();
+
+// ───────────── scene ─────────────
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = toColor(css('--sky'));
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const camera = new THREE.OrthographicCamera(-1,1,1,-1,-200,400);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = !REDUCED; controls.minPolarAngle = .5; controls.maxPolarAngle = 1.1;
+controls.enablePan = true; controls.minZoom = .6; controls.maxZoom = 10;
+const HOME = new THREE.Vector3(28,0,-5);
+function homeView(){ camera.position.set(HOME.x+40,42,HOME.z+40); controls.target.copy(HOME); camera.zoom=1; camera.updateProjectionMatrix(); }
+homeView();
+
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a7a66, .75));
+const sun = new THREE.DirectionalLight(0xfff0d8, .95);
+sun.position.set(-20,40,25); sun.castShadow = true; sun.shadow.mapSize.set(4096,4096);
+Object.assign(sun.shadow.camera,{left:-72,right:72,top:70,bottom:-70,near:1,far:120}); sun.shadow.bias=-.0006;
+scene.add(sun, sun.target); sun.target.position.copy(HOME);
+
+// ───────────── layout (tile grid, 1 tile = 1m) ─────────────
+const DEPTS = [
+  {id:'hq',   name:"NOBITA'S ROOM", th:'สั่งงาน',  glyph:'◆', x0:44,  z0:5,   col:'--hq',   floor:'tatami'},
+  {id:'res',  name:'LIBRARY',       th:'สืบค้น',   glyph:'⌕', x0:34,  z0:-13, col:'--res',  floor:'oklch(0.72 0.06 65)'},
+  {id:'plan', name:'CLASSROOM',     th:'วางแผน',   glyph:'▦', x0:62,  z0:-13, col:'--plan', floor:'oklch(0.78 0.05 75)'},
+  {id:'eng',  name:'GADGET LAB',    th:'เขียนโค้ด', glyph:'✎', x0:-20, z0:5,   col:'--eng',  floor:'oklch(0.86 0.03 230)'},
+  {id:'qa',   name:'EMPTY LOT',     th:'ทดสอบ',   glyph:'▶', x0:8,   z0:-13, col:'--qa',   floor:'lot'},
+  {id:'rev',  name:"TEACHER'S ROOM",th:'ตรวจงาน', glyph:'✓', x0:-20, z0:-13, col:'--rev',  floor:'oklch(0.8 0.01 250)'},
+];
+const RW=12, RD=9, D={};
+DEPTS.forEach(d=>{ d.x1=d.x0+RW; d.z1=d.z0+RD; d.cx=d.x0+RW/2; d.cz=d.z0+RD/2; d.top = d.z0<0; d.color=toColor(css(d.col)); D[d.id]=d; });
+const LOUNGE = {id:'lounge', x0:22, x1:32, z0:4, z1:15, cx:27, cz:9.5};
+const ATRIUM_Z = 0;
+// door on the atrium side of each room
+DEPTS.forEach(d=>{ d.doorIn = new THREE.Vector3(d.cx, 0, d.top ? d.z1-1.5 : d.z0+1.5); d.doorOut = new THREE.Vector3(d.cx, 0, d.top ? d.z1+1 : d.z0-1); });
+LOUNGE.doorIn = new THREE.Vector3(LOUNGE.cx,0,LOUNGE.z0+1.5); LOUNGE.doorOut = new THREE.Vector3(LOUNGE.cx,0,LOUNGE.z0-1);
+D.lounge = LOUNGE;
+
+// ───────────── voxel island ─────────────
+const tiles = [];
+// alleys: [x, z0, z1], 2 tiles wide
+const FIELD = {x:6, z:-32.5};   // the riverside baseball diamond (home plate faces south)
+const ALLEYS = [[-7,-26,-3],[21,-26,-3],[48,-26,-3],[76,-26,-3],[-7,3,28],[14,3,28],[39,3,28],[70,3,28]];
+const inAlley = (x,z) => ALLEYS.some(([ax,z0,z1])=>x>=ax&&x<ax+2&&z>=z0&&z<z1);
+const IX0=-23, IX1=83, IZ0=-40, IZ1=28;
+const grass = toColor('oklch(0.74 0.07 135)'), grass2 = toColor('oklch(0.71 0.075 130)');
+const stone = toColor('oklch(0.86 0.015 80)'), wood = toColor('oklch(0.72 0.06 65)');
+const dirt  = toColor('oklch(0.55 0.05 55)'), dirt2 = toColor('oklch(0.48 0.045 50)');
+const tatami = toColor('oklch(0.84 0.065 105)'), tatamiEdge = toColor('oklch(0.74 0.06 115)');
+const asphalt = toColor('oklch(0.5 0.008 260)'), lotDirt = toColor('oklch(0.72 0.06 75)');
+function zoneAt(x,z){
+  for(const d of DEPTS) if(x>=d.x0&&x<d.x1&&z>=d.z0&&z<d.z1) return d;
+  if(x>=LOUNGE.x0&&x<LOUNGE.x1&&z>=LOUNGE.z0&&z<LOUNGE.z1) return LOUNGE;
+  return null;
+}
+const rnd = (x,z) => { const s=Math.sin(x*12.9898+z*78.233)*43758.5453; return s-Math.floor(s); };
+for(let x=IX0;x<IX1;x++) for(let z=IZ0;z<IZ1;z++){
+  const zn = zoneAt(x,z), r = rnd(x,z);
+  let c;
+  const tatamiAt = (x,z) => (((x%4)+4)%4===0 || ((z%3)+3)%3===0) ? tatamiEdge : tatami.clone().offsetHSL(0,0,(r-.5)*.015);
+  if(zn===LOUNGE || (zn&&zn.floor==='tatami')) c = tatamiAt(x,z);
+  else if(zn&&zn.floor==='lot') c = r>.3 && Math.abs(x+.5-zn.cx)>1.2 ? (r>.65?grass:grass2).clone() : lotDirt.clone().offsetHSL(0,0,(r-.5)*.05);
+  else if(zn) c = toColor(zn.floor).offsetHSL(0,0,((x+z)&1?.015:-.015));
+  else if(z>-3&&z<2 && [[-8,-4],[13,17],[47,51]].some(([a,b])=>x>=a&&x<b) && (x&1)) c = toColor('oklch(0.95 0.01 90)');
+  else if(z>=-3&&z<3 && x>=-21 && x<IX1-1) c = z===-1 && (((x%4)+4)%4<2) ? toColor('oklch(0.95 0.01 90)') : (z===-3||z===2) ? stone : asphalt.clone().offsetHSL(0,0,(r-.5)*.02);
+  else if(z<=-37) c = toColor('oklch(0.68 0.08 225)').offsetHSL(0,0,(r-.5)*.02);                       // the river
+  else if(z===-36) c = toColor('oklch(0.8 0.04 85)');                                                        // sandy bank
+  else if(z<=-30 && x<52 && Math.abs(x+.5-FIELD.x)+Math.abs(z+.5-FIELD.z)<3.4) c = lotDirt.clone().offsetHSL(0,0,(r-.5)*.04); // baseball infield
+  else if((z>=-18&&z<-16)||(z>=16&&z<18)) c = asphalt.clone().offsetHSL(0,0,(r-.5)*.02);
+  else if(inAlley(x,z)) c = stone.clone().offsetHSL(0,0,(r-.5)*.03);
+  else c = (r>.5?grass:grass2).clone().offsetHSL(0,0,(r-.5)*.03);
+  tiles.push({x,y:-.5,z,c});
+  const edge = x===IX0||x===IX1-1||z===IZ0||z===IZ1-1;
+  if(edge) for(let y=1;y<=3;y++) tiles.push({x,y:-.5-y,z,c:(y+x+z)%2?dirt:dirt2});
+}
+// room walls: each room has its own wall style. Walls facing away from the camera
+// stand taller (with windows), walls facing the camera stay low so the room reads.
+const C = c => toColor(c), capC = C('oklch(0.4 0.04 50)');
+const WALL_STYLES = {
+  // Nobita's house: mint-green walls, cream trim, a window on the back wall
+  hq:   {base:C('oklch(0.82 0.07 160)'), frame:C('oklch(0.93 0.03 90)'), cap:C('oklch(0.55 0.1 35)'),
+         glass:C('oklch(0.85 0.05 220)'),
+         paint:(w,y,t)=> y===0 || t%4===0 ? 'frame' : 'base'},
+  // library: dark wood wainscot, deep green upper wall
+  res:  {base:C('oklch(0.55 0.06 150)'), frame:C('oklch(0.45 0.06 50)'), cap:C('oklch(0.36 0.05 45)'),
+         glass:C('oklch(0.82 0.05 220)'),
+         paint:(w,y)=> y===0 ? 'frame' : 'base'},
+  // classroom: pale green wainscot, cream plaster, row of windows
+  plan: {base:C('oklch(0.94 0.02 95)'), frame:C('oklch(0.78 0.06 160)'), cap:C('oklch(0.6 0.05 160)'),
+         glass:C('oklch(0.86 0.05 220)'),
+         paint:(w,y)=> y===0 ? 'frame' : 'base'},
+  // gadget lab: white metal panels with a Doraemon-blue stripe
+  eng:  {base:C('oklch(0.95 0.008 240)'), frame:C('oklch(0.62 0.13 245)'), cap:C('oklch(0.5 0.02 250)'),
+         glass:C('oklch(0.8 0.07 210)'),
+         paint:(w,y,t)=> y===0 && t%2===0 ? 'frame' : y===1 ? 'frame' : 'base'},
+  // empty lot: grey concrete block fence, a few weathered blocks
+  qa:   {base:C('oklch(0.85 0.03 85)'), frame:C('oklch(0.78 0.035 85)'), cap:C('oklch(0.72 0.03 80)'),
+         paint:(w,y,t)=> rnd(w.x+y*7, w.z-y*3)>.78 ? 'frame' : 'base'},
+  // teacher's room: beige plaster, brown skirting, windows
+  rev:  {base:C('oklch(0.9 0.03 75)'), frame:C('oklch(0.55 0.05 55)'), cap:C('oklch(0.45 0.04 50)'),
+         glass:C('oklch(0.85 0.05 220)'),
+         paint:(w,y)=> y===0 ? 'frame' : 'base'},
+};
+const walls=[];
+DEPTS.forEach(d=>{
+  for(let x=d.x0;x<d.x1;x++) for(let z=d.z0;z<d.z1;z++){
+    const onEdge = x===d.x0||x===d.x1-1||z===d.z0||z===d.z1-1; if(!onEdge) continue;
+    const doorSide = d.top ? z===d.z1-1 : z===d.z0;
+    if(doorSide && Math.abs(x+.5-d.cx)<2) continue;
+    // far walls (north, west) are tall; walls nearest the camera stay 1 block
+    const north = z===d.z0 && d.top, west = x===d.x0;
+    const h = north ? 3 : west ? 2 : 1;
+    const t = north ? x-d.x0 : z-d.z0;   // position along the wall, for patterns
+    // which outer edges this block sits on, so it can be drawn as a thin slab
+    const ex = x===d.x0 ? -1 : x===d.x1-1 ? 1 : 0, ez = z===d.z0 ? -1 : z===d.z1-1 ? 1 : 0;
+    walls.push({x,z,h,d,t,north,ex,ez});
+  }
+});
+function wallColor(b){
+  const S = WALL_STYLES[b.d.id];
+  if(b.cap) return S.cap;
+  // windows: middle row of the tall north wall, in pairs, away from corners
+  if(S.glass && b.north && b.y===1 && b.t>1 && b.t<RW-2 && (b.t%4===1 || b.t%4===2)) return S.glass;
+  return S[S.paint(b,b.y,b.t)];
+}
+function instanced(list, size, colorFn, yFn){
+  const g=new THREE.BoxGeometry(size.x,size.y,size.z);
+  const m=new THREE.MeshLambertMaterial();
+  const im=new THREE.InstancedMesh(g,m,list.length); im.castShadow=true; im.receiveShadow=true;
+  const o=new THREE.Object3D();
+  list.forEach((t,i)=>{ o.position.set(t.x+.5, yFn(t), t.z+.5); o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,colorFn(t)); });
+  scene.add(im); return im;
+}
+instanced(tiles, {x:1,y:1,z:1}, t=>t.c, t=>t.y);
+const wallBlocks=[]; walls.forEach(w=>{ for(let y=0;y<w.h;y++) wallBlocks.push({...w,y,cap:y===w.h-1}); });
+// thin slabs hugging the room's outer edge (a corner is two slabs forming an L)
+const WALL_T = .3;
+{
+  const slabs=[]; wallBlocks.forEach(b=>{ if(b.ez) slabs.push({b,ax:'z'}); if(b.ex) slabs.push({b,ax:'x'}); });
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), slabs.length);
+  im.castShadow=true; im.receiveShadow=true;
+  const o=new THREE.Object3D();
+  slabs.forEach(({b,ax},i)=>{
+    const sx = ax==='x' ? WALL_T : 1, sz = ax==='z' ? WALL_T : 1;
+    o.scale.set(sx,1,sz);
+    o.position.set(b.x+.5+(ax==='x'?b.ex:0)*(1-sx)/2, b.y+.5, b.z+.5+(ax==='z'?b.ez:0)*(1-sz)/2);
+    o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,wallColor(b));
+  });
+  scene.add(im);
+}
+
+// ───────────── neighbourhood scenery (voxel) ─────────────
+// boxes given as [x0,y0,z0,x1,y1,z1,color]; one instanced mesh for all of them
+const SCENERY=[], SIGNS=[];
+const vb=(x0,y0,z0,x1,y1,z1,c)=>SCENERY.push({x0,y0,z0,x1,y1,z1,c:toColor(c)});
+// Nobita's house (east, next to his room; below the school as on the town map): mint walls, red door, terracotta roof, low beige fence
+{ const X0=58, X1=66, Z0=10.8, Z1=14.2, mint='oklch(0.8 0.07 160)', trim='oklch(0.93 0.03 90)',
+        roof='oklch(0.55 0.15 28)', glass='oklch(0.82 0.05 220)';
+  vb(X0,0,Z0,X1,2.6,Z1,mint);
+  vb(X0-.4,2.6,Z0-.4,X1+.4,2.85,Z1+.4,roof);                 // eave between floors
+  vb(X0+1,2.85,Z0+.3,X1-1,5,Z1-.3,mint);
+  vb(X0+.4,5,Z0-.1,X1-.4,5.35,Z1+.1,roof);                  // stepped roof
+  vb(X0+1.2,5.35,Z0+.4,X1-1.2,5.7,Z1-.4,roof);
+  vb(X0+2.2,5.7,Z0+.9,X1-2.2,6,Z1-.9,roof);
+  vb(X0+3.4,0,Z1,X0+4.4,2.1,Z1+.06,'oklch(0.52 0.16 25)'); // red door
+  vb(X0+3.2,2.1,Z1,X0+4.6,2.25,Z1+.25,trim);
+  [[X0+.8,X0+2.6],[X0+5.2,X0+7.2]].forEach(([a,b])=>vb(a,.9,Z1,b,2,Z1+.05,glass));
+  [[X0+1.8,X0+3.4],[X0+4.6,X0+6.2]].forEach(([a,b])=>vb(a,3.5,Z1-.3,b,4.5,Z1-.25,glass));
+  vb(X1-1,4.2,Z1-.3,X1-.85,4.25,Z1+.25,trim);               // window sill
+  // fence with a gap at the gate
+  vb(X0-.5,0,Z1+1.4,X0+3.2,.8,Z1+1.65,trim); vb(X0+4.6,0,Z1+1.4,X1+2.8,.8,Z1+1.65,trim);
+  vb(X0-.5,0,Z0-.3,X0-.25,.8,Z1+1.65,trim); vb(X1+2.55,0,Z0-.3,X1+2.8,.8,Z1+1.65,trim); vb(X0-.5,0,Z0-.55,X1+2.8,.8,Z0-.3,trim);
+  // the side garden: a grey-blue shed, a little tree and a vegetable patch
+  vb(X0-.25,0,Z0-.3,X1+2.55,.03,Z1+1.4,'oklch(0.7 0.075 135)');
+  vb(X1+.8,0,Z0+.2,X1+2.3,1.7,Z0+1.8,'oklch(0.66 0.04 230)'); vb(X1+.7,1.7,Z0+.1,X1+2.4,1.9,Z0+1.9,'oklch(0.5 0.03 230)');
+  vb(X1+1.2,0,Z0+1.8,X1+1.9,1.4,Z0+1.84,'oklch(0.55 0.03 230)');
+  vb(X1+1.45,0,Z1-.6,X1+1.65,1.4,Z1-.4,'oklch(0.45 0.05 55)'); vb(X1+.9,1.2,Z1-1.1,X1+2.2,2.4,Z1+.1,'oklch(0.6 0.1 140)');
+  for(let k=0;k<3;k++) vb(X1+.8,0,Z1+.3+k*.35,X1+2.3,.25,Z1+.5+k*.35,'oklch(0.55 0.11 140)');
+  // a shrub by the door
+  vb(X0+5.6,0,Z1+.3,X0+6.6,1.1,Z1+1.2,'oklch(0.6 0.1 145)');
+}
+// Gouda shop / Jaian's house (south, middle): two storeys, striped awning, shop sign
+{ const X0=-3.4, X1=1.2, Z0=19.6, Z1=23.4, wall='oklch(0.82 0.02 70)', dark='oklch(0.42 0.03 60)';
+  vb(X0,0,Z0,X1,4.6,Z1,wall);
+  vb(X0+.3,0,Z1,X1-.3,2,Z1+.04,'oklch(0.6 0.03 70)');       // open shopfront
+  vb(X0+.6,.3,Z1+.04,X1-.6,1.3,Z1+.5,'oklch(0.7 0.08 75)');  // crates of goods
+  for(let i=0;i<6;i++) vb(X0+i*(X1-X0)/6,2.05,Z1,X0+(i+1)*(X1-X0)/6,2.3,Z1+.9, i%2?'oklch(0.95 0.01 90)':'oklch(0.58 0.16 25)');
+  vb(X0+.4,2.6,Z1,X1-.4,3.3,Z1+.12,'oklch(0.9 0.04 85)');    // sign board (lettered below)
+  SIGNS.push({text:'剛田商店', x:(X0+X1)/2, y:2.95, z:Z1+.13, w:X1-X0-1, h:.62, bg:'#f3ead4', fg:'#3a2a1a'});
+  vb(X0+.8,3.6,Z1,X0+2,4.3,Z1+.05,'oklch(0.82 0.05 220)'); vb(X1-2,3.6,Z1,X1-.8,4.3,Z1+.05,'oklch(0.82 0.05 220)');
+  vb(X0-.3,4.6,Z0-.3,X1+.3,4.9,Z1+.3,dark);                  // flat roof
+}
+// empty lot: the big tree in the back corner
+{ const tx=D.qa.x0+2.2, tz=D.qa.z1-2.2, leaf=['oklch(0.62 0.11 140)','oklch(0.56 0.1 145)','oklch(0.68 0.11 135)'];
+  vb(tx-.25,0,tz-.25,tx+.25,2.6,tz+.25,'oklch(0.45 0.05 55)');
+  [[0,2.4,0,1.5],[-.9,2.9,.4,1],[.8,3,-.5,1.1],[.2,3.6,.3,1]].forEach(([dx,y,dz,r],i)=>vb(tx+dx-r,y,tz+dz-r,tx+dx+r,y+r*1.3,tz+dz+r,leaf[i%3]));
+  const d=D.qa;
+  [[d.x0+1.2,d.z0+1.2,1],[d.x1-1.3,d.z0+1.2,.8],[d.x0+1,d.cz,.7],[d.x1-1.1,d.z1-2,.7]].forEach(([x,z,r],i)=>vb(x-r,0,z-r,x+r,r*1.1,z+r,leaf[(i+1)%3]));
+  for(let k=0;k<4;k++) vb(d.cx+1.2+k*.05,k*.09,d.z0+1.4,d.cx+4.2-k*.05,k*.09+.08,d.z0+1.85,k%2?'oklch(0.72 0.06 70)':'oklch(0.66 0.06 65)'); // planks
+}
+// Kaminari's house: a one-storey Japanese house right of the open lot, its west window often broken by baseballs
+{ const X0=24, X1=31, Z0=-13, Z1=-8, wood='oklch(0.55 0.06 55)', plaster='oklch(0.9 0.025 80)', tile='oklch(0.38 0.015 250)';
+  vb(X0-.6,0,Z0-.8,X1+.8,.03,Z1+3.6,'oklch(0.68 0.07 135)');                     // garden
+  vb(X0,0,Z0,X1,.45,Z1,'oklch(0.6 0.02 70)');                                     // raised floor
+  vb(X0,.45,Z0,X1,2.6,Z1,plaster);
+  for(let k=0;k<=7;k++) vb(X0+k-.06,.45,Z1,X0+k+.06,2.6,Z1+.06,wood);             // timber posts
+  vb(X0,2.4,Z1,X1,2.6,Z1+.07,wood); vb(X0,.45,Z1,X1,.6,Z1+1,'oklch(0.62 0.06 60)');  // engawa veranda
+  vb(X0+1.2,.9,Z1+.07,X1-1,2.2,Z1+.09,'oklch(0.96 0.02 85)');                     // shoji doors
+  // hip roof: three dark-tile steps with a ridge
+  [[.8,0],[.3,.45],[-.4,.85],[-1.3,1.15]].forEach(([o,y])=>vb(X0-o,2.6+y,Z0-o,X1+o,2.6+y+.45,Z1+o,tile));
+  vb(X0+2,3.75+.4,(Z0+Z1)/2-.15,X1-2,4.25,(Z0+Z1)/2+.15,'oklch(0.3 0.015 250)');
+  // the west window facing the lot, with a crack
+  vb(X0-.05,1.1,Z0+1.4,X0,2.1,Z0+3.4,'oklch(0.82 0.05 220)');
+  vb(X0-.07,1.3,Z0+2.2,X0-.05,1.9,Z0+2.3,'oklch(0.3 0.02 250)'); vb(X0-.07,1.6,Z0+2,X0-.05,1.65,Z0+2.7,'oklch(0.3 0.02 250)');
+  // and a front window at the lot-side corner, also cracked
+  vb(X0+.15,1.1,Z1+.07,X0+.9,2.1,Z1+.1,'oklch(0.82 0.05 220)');
+  vb(X0+.45,1.25,Z1+.1,X0+.52,1.95,Z1+.12,'oklch(0.3 0.02 250)'); vb(X0+.2,1.55,Z1+.1,X0+.85,1.6,Z1+.12,'oklch(0.3 0.02 250)');
+  // a pine and a hedge fence
+  vb(X1+.5,0,Z1+1.6,X1+.75,2,Z1+1.85,'oklch(0.42 0.05 50)');
+  [[0,1.8,1.1],[.5,2.4,.8],[-.4,2.6,.7]].forEach(([dx,y,r])=>vb(X1+.6+dx-r,y,Z1+1.7-r*.6,X1+.6+dx+r,y+.45,Z1+1.7+r*.6,'oklch(0.5 0.09 150)'));
+  vb(X0-.6,0,Z1+3.4,X0+2.5,.9,Z1+3.8,'oklch(0.52 0.09 150)'); vb(X0+4.5,0,Z1+3.4,X1+.8,.9,Z1+3.8,'oklch(0.52 0.09 150)');
+}
+// Shizuka's house (Minamoto, north-west): a little bigger than Nobita's, yellow roof (2005 anime), a big flower garden
+{ const X0=-21, X1=-13.5, Z0=-24.4, Z1=-20.8, wall='oklch(0.95 0.025 75)', roof='oklch(0.8 0.13 90)', glass='oklch(0.82 0.05 220)', fence='oklch(0.9 0.02 80)';
+  vb(X0-1,0,Z0-.6,X1+1,.03,Z1+2.8,'oklch(0.7 0.075 135)');
+  vb(X0,0,Z0,X1,2.6,Z1,wall); vb(X0-.4,2.6,Z0-.4,X1+.4,2.85,Z1+.4,roof);
+  vb(X0+.8,2.85,Z0+.3,X1-.8,4.9,Z1-.3,wall);
+  vb(X0+.3,4.9,Z0-.1,X1-.3,5.25,Z1+.1,roof); vb(X0+1.3,5.25,Z0+.5,X1-1.3,5.6,Z1-.5,roof); vb(X0+2.3,5.6,Z0+1,X1-2.3,5.85,Z1-1,roof);
+  vb(X0+3,0,Z1,X0+4,2.1,Z1+.06,'oklch(0.55 0.06 55)');
+  vb(X0+.8,.9,Z1,X0+2.4,2,Z1+.05,glass); vb(X0+4.8,.9,Z1,X0+6.6,2,Z1+.05,glass);
+  vb(X0+2,3.5,Z1-.3,X0+5.4,4.4,Z1-.25,glass);
+  // fence around the lot, open at the gate
+  vb(X0-1,0,Z1+2.6,X0+2.8,.9,Z1+2.8,fence); vb(X0+4.2,0,Z1+2.6,X1+1,.9,Z1+2.8,fence);
+  vb(X0-1,0,Z0-.6,X0-.8,.9,Z1+2.8,fence); vb(X1+.8,0,Z0-.6,X1+1,.9,Z1+2.8,fence); vb(X0-1,0,Z0-.6,X1+1,.9,Z0-.4,fence);
+  // flower beds along the front and the side
+  const fl=['oklch(0.75 0.14 0)','oklch(0.85 0.13 90)','oklch(0.7 0.13 320)','oklch(0.95 0.02 90)'];
+  for(let k=0;k<14;k++){ const x=X0-.5+k*.62; if(x>X0+2.6&&x<X0+4.3) continue; vb(x,0,Z1+1.7,x+.42,.45,Z1+2.3,fl[k%4]); vb(x+.05,0,Z1+1.75,x+.37,.3,Z1+2.25,'oklch(0.55 0.11 145)'); }
+  for(let k=0;k<6;k++) vb(X1+.15,0,Z0+k*.6,X1+.65,.45,Z0+k*.6+.42,fl[(k+1)%4]);
+}
+// Suneo's house (Honekawa, north): the largest house in town — a large garden with a pond, a garage,
+// a blue gate (1979 anime) and a purple pitched roof (2005 anime)
+{ const X0=-11, X1=-1.5, Z0=-25.2, Z1=-21, LX0=-12.4, LX1=2.4, LZ0=-25.6, LZ1=-18.7;
+  const white='oklch(0.97 0.006 90)', roof='oklch(0.48 0.12 300)', glass='oklch(0.78 0.06 220)', wallC='oklch(0.92 0.01 90)';
+  vb(LX0,0,LZ0,LX1,.03,LZ1,'oklch(0.68 0.085 140)');                              // lawn
+  vb(X0,0,Z0,X1,3,Z1,white); vb(X0+.6,3,Z0+.3,X1-.6,5.8,Z1-.3,white);
+  // pitched roof in steps (long ridge along x)
+  [[.5,0],[.1,.35],[-.4,.7],[-.9,1.05],[-1.4,1.35]].forEach(([o,y],k)=>vb(X0-.1+k*.25,5.8+y,Z0+.3-o,X1+.1-k*.25,5.8+y+.38,Z1-.3+o,roof));
+  vb(X0-.4,3,Z0-.4,X1+.4,3.25,Z1+.4,roof);
+  vb(X0+.8,.5,Z1,X0+4.2,2.6,Z1+.05,glass); vb(X0+5.6,.5,Z1,X1-.8,2.6,Z1+.05,glass);
+  vb(X0+1.4,3.6,Z1-.3,X0+3.6,5.2,Z1-.25,glass); vb(X0+5,3.6,Z1-.3,X1-1.4,5.2,Z1-.25,glass);
+  vb(X0+4.3,0,Z1,X0+5.4,2.4,Z1+.06,'oklch(0.4 0.03 60)');
+  vb(X0+3.9,2.4,Z1,X0+5.8,2.55,Z1+1,white);                                       // porch canopy
+  // garage with a roller shutter, beside the house
+  vb(X1+.3,0,Z0+1,LX1-.4,2.4,Z1+.2,wallC); vb(X1+.2,2.4,Z0+.9,LX1-.3,2.6,Z1+.3,'oklch(0.7 0.01 250)');
+  for(let k=0;k<6;k++) vb(X1+.6,.1+k*.36,Z1+.2,LX1-.7,.38+k*.36,Z1+.25,k%2?'oklch(0.8 0.01 250)':'oklch(0.74 0.01 250)');
+  // the pond with stones and lily pads
+  vb(X0+.6,0,Z1+.8,X0+3.8,.05,Z1+2,'oklch(0.62 0.09 220)');
+  [[X0+.4,Z1+.7],[X0+3.7,Z1+1.9],[X0+.5,Z1+1.9],[X0+3.6,Z1+.7]].forEach(([x,z])=>vb(x-.2,0,z-.15,x+.2,.18,z+.15,'oklch(0.7 0.01 80)'));
+  vb(X0+1.4,.05,Z1+1.1,X0+1.8,.07,Z1+1.4,'oklch(0.6 0.12 145)'); vb(X0+2.6,.05,Z1+1.4,X0+2.9,.07,Z1+1.7,'oklch(0.6 0.12 145)');
+  // trimmed garden trees
+  [[LX0+.8,LZ0+.9],[LX0+.8,LZ1-1.3],[X1-1,Z1+1.4]].forEach(([x,z])=>{ vb(x-.12,0,z-.12,x+.12,1,z+.12,'oklch(0.45 0.05 55)'); vb(x-.6,.9,z-.6,x+.6,2.1,z+.6,'oklch(0.56 0.11 145)'); });
+  // tall white wall around the lot, with a blue gate and a driveway gap at the garage
+  const W=(a,b,c,d)=>{ vb(a,0,c,b,1.4,d,wallC); vb(a-.03,1.4,c-.03,b+.03,1.5,d+.03,'oklch(0.75 0.01 250)'); };
+  W(LX0,LX1,LZ0,LZ0+.2); W(LX0,LX0+.2,LZ0,LZ1); W(LX1-.2,LX1,LZ0,LZ1);
+  W(LX0,X0+3.9,LZ1-.2,LZ1); W(X0+5.8,X1+.2,LZ1-.2,LZ1);
+  vb(X0+3.9,0,LZ1-.15,X0+5.8,1.5,LZ1-.1,'oklch(0.58 0.14 250)');                    // blue gate
+  vb(X0+3.75,0,LZ1-.25,X0+3.95,1.75,LZ1+.05,'oklch(0.75 0.01 250)'); vb(X0+5.75,0,LZ1-.25,X0+5.95,1.75,LZ1+.05,'oklch(0.75 0.01 250)');
+  vb(X1+.3,0,Z1+.25,LX1-.4,.04,LZ1,'oklch(0.72 0.01 250)');                        // driveway
+}
+// the school (north-east): main building with the big clock on top, a two-storey annex, a pool and a sports field;
+// it stands in front of the back hill
+{ const X0=57, X1=72, Z0=-23, Z1=-19.4, wall='oklch(0.95 0.01 85)', trim='oklch(0.75 0.02 80)', glass='oklch(0.8 0.05 220)';
+  vb(X0,0,Z0,X1,7.5,Z1,wall);
+  for(let fl=0;fl<3;fl++){ vb(X0-.1,fl*2.5,Z1,X1+.1,fl*2.5+.25,Z1+.1,trim);
+    for(let k=0;k<6;k++) vb(X0+.9+k*2.35,fl*2.5+.8,Z1,X0+2.5+k*2.35,fl*2.5+2,Z1+.05,glass); }
+  vb(X0-.3,7.5,Z0-.3,X1+.3,7.8,Z1+.3,trim);
+  vb(X0+6,7.8,Z0+.4,X0+9,9.8,Z1-.4,wall); vb(X0+5.8,9.8,Z0+.2,X0+9.2,10.1,Z1-.2,trim);     // clock tower
+  vb(X0+6.7,8.2,Z1-.4,X0+8.3,9.6,Z1-.35,'oklch(0.98 0 0)');
+  vb(X0+7.42,8.9,Z1-.35,X0+7.58,9.45,Z1-.3,'oklch(0.3 0.02 60)'); vb(X0+7.5,8.86,Z1-.35,X0+7.95,8.98,Z1-.3,'oklch(0.3 0.02 60)');
+  vb(X0+6.5,0,Z1,X0+8.5,2,Z1+.05,'oklch(0.55 0.04 60)');                              // entrance
+  // annex
+  vb(X1+.6,0,Z0-.6,X1+8.6,5,Z1,wall); vb(X1+.4,5,Z0-.8,X1+8.8,5.25,Z1+.2,trim);
+  for(let fl=0;fl<2;fl++) for(let k=0;k<3;k++) vb(X1+1.2+k*2.5,fl*2.5+.8,Z1,X1+2.8+k*2.5,fl*2.5+2,Z1+.05,glass);
+  vb(X1,2.5,Z0+.8,X1+.6,4.6,Z0+2.4,glass);                                             // corridor bridge
+  // sports field (dirt) with a running track outline and goals, west of the school
+  const F0=40, F1=53.5, FZ0=-25.8, FZ1=-19.2, line='oklch(0.96 0.01 90)';
+  vb(F0,0,FZ0,F1,.04,FZ1,'oklch(0.76 0.05 75)');
+  vb(F0+.8,.04,FZ0+.8,F1-.8,.06,FZ0+.95,line); vb(F0+.8,.04,FZ1-.95,F1-.8,.06,FZ1-.8,line);
+  vb(F0+.8,.04,FZ0+.8,F0+.95,.06,FZ1-.8,line); vb(F1-.95,.04,FZ0+.8,F1-.8,.06,FZ1-.8,line);
+  [F0+1.4,F1-1.4].forEach(x=>{ vb(x-.06,0,-23.8,x+.06,1.8,-23.7,line); vb(x-.06,0,-21.4,x+.06,1.8,-21.3,line); vb(x-.06,1.7,-23.8,x+.06,1.8,-21.3,line); });
+  // swimming pool beside the annex
+  const P0=X1+.6, P1=X1+8.6, PZ0=-27.6, PZ1=-24.4;
+  vb(P0-.3,0,PZ0-.3,P1+.3,.35,PZ1+.3,'oklch(0.92 0.01 90)'); vb(P0,.05,PZ0,P1,.37,PZ1,'oklch(0.72 0.1 215)');
+  for(let k=1;k<4;k++) vb(P0,.37,PZ0+k*.8-.03,P1,.39,PZ0+k*.8+.03,'oklch(0.95 0.01 90)');
+  // school fence along the lane
+  for(let x=F0;x<P1+.5;x+=.5) if(x<X0+6||x>X0+8.6) vb(x,0,-18.9,x+.06,1.3,-18.84,'oklch(0.55 0.01 250)');
+  vb(F0,1.25,-18.92,P1+.5,1.3,-18.82,'oklch(0.55 0.01 250)');
+}
+// the back hill (behind the school): the only big patch of greenery in town, crowned by the thousand-year pine
+{ const leaf=['oklch(0.6 0.1 140)','oklch(0.55 0.1 145)','oklch(0.66 0.1 135)'];
+  [[54,83,-35.5,-28,1.4],[56,82.5,-35,-29,2.8],[59,82,-34.5,-30,4.2],[63,81,-34,-30.8,5.6],[67,79,-33.5,-31.4,6.8]]
+    .forEach(([x0,x1,z0,z1,h],k)=>vb(x0,0,z0,x1,h,z1,k%2?'oklch(0.66 0.085 138)':'oklch(0.62 0.09 140)'));
+  // the gentle foot of the hill behind the pool and annex
+  vb(54,0,-28,83,.7,-27.8,'oklch(0.66 0.085 138)');
+  // a path up the slope
+  for(let k=0;k<5;k++) vb(58+k*2.2,(k+1)*1.4-.02,-30.5-k*.3,59.2+k*2.2,(k+1)*1.4+.03,-29.5-k*.3,'oklch(0.72 0.05 75)');
+  [[55,-34.5,1.4],[57.5,-29.6,1.4],[61,-34.2,2.8],[66,-30.5,4.2],[71,-33.8,5.6],[79.5,-29.8,2.8],[81,-34.6,2.8],[76,-31,6.8]]
+    .forEach(([x,z,y],k)=>{ vb(x-.2,y,z-.2,x+.2,y+1.4,z+.2,'oklch(0.45 0.05 55)'); vb(x-.95,y+1.2,z-.95,x+.95,y+2.7,z+.95,leaf[k%3]); });
+  // thousand-year pine at the summit: tall trunk, flat layered crowns
+  { const x=73, z=-32.4, y=6.8; vb(x-.3,y,z-.3,x+.3,y+5.4,z+.3,'oklch(0.4 0.05 45)');
+    [[4.6,2.2],[3.6,1.7],[2.6,1.2]].forEach(([yy,r],k)=>vb(x-r+(k%2?.4:-.3),y+yy,z-r*.7,x+r+(k%2?.4:-.3),y+yy+.6,z+r*.7,'oklch(0.45 0.08 155)'));
+    vb(x-.9,y+6,z-.6,x+.9,y+6.6,z+.6,'oklch(0.48 0.08 155)'); }
+}
+// the Tama riverbank: a grass levee with a road on top lined with cherry trees, a baseball field on the riverside
+{ const L0=-23, L1=53.5;
+  vb(L0,0,-29.8,L1,.6,-25.8,'oklch(0.7 0.08 135)'); vb(L0,.6,-29.2,L1,1.2,-26.4,'oklch(0.73 0.08 132)');
+  vb(L0,1.2,-28.4,L1,1.24,-27.2,'oklch(0.55 0.01 260)');                              // levee road
+  for(let x=L0+2;x<L1-1;x+=5.5){ [[-26.9,0],[-28.75,2.7]].forEach(([z,o])=>{ const xx=x+o; if(xx>L1-1) return;
+      vb(xx-.15,1.2,z-.15,xx+.15,2.6,z+.15,'oklch(0.42 0.05 40)');
+      vb(xx-1,2.4,z-.8,xx+1,3.3,z+.8,'oklch(0.88 0.06 350)'); vb(xx-.6,3.2,z-.5,xx+.7,3.8,z+.5,'oklch(0.92 0.045 350)'); }); }
+  // steps down to the field
+  for(let k=0;k<3;k++) vb(20+k*.01,0,-30.6+k*.4,22,1.2-k*.4,-30.2+k*.4,'oklch(0.8 0.01 80)');
+  // baseball field: bases, pitcher's mound, backstop and benches
+  const hx=FIELD.x, hz=FIELD.z+2.9, wb='oklch(0.97 0 0)';
+  [[hx,hz],[hx+2.9,FIELD.z],[hx,FIELD.z-2.9],[hx-2.9,FIELD.z]].forEach(([x,z])=>vb(x-.22,0,z-.22,x+.22,.08,z+.22,wb));
+  vb(hx-.5,0,FIELD.z-.5,hx+.5,.18,FIELD.z+.5,'oklch(0.66 0.06 70)');
+  for(let k=-4;k<=4;k++) vb(hx+k*.6-.04,0,hz+1.2,hx+k*.6+.04,2.4,hz+1.28,'oklch(0.55 0.01 250)');
+  vb(hx-2.5,2.3,hz+1.15,hx+2.5,2.4,hz+1.3,'oklch(0.55 0.01 250)');
+  vb(hx-2.4,.35,hz+1.6,hx+2.4,1.4,hz+1.62,'oklch(0.75 0.01 250)');                    // backstop mesh panel
+  [[hx-6,hz],[hx+6,hz]].forEach(([x,z])=>{ vb(x-1.2,0,z-.25,x+1.2,.45,z+.25,'oklch(0.6 0.08 245)'); vb(x-1.2,.45,z+.15,x+1.2,.9,z+.25,'oklch(0.6 0.08 245)'); });
+  // a few riverside bushes and reeds
+  for(let x=L0+3;x<L1;x+=7) vb(x,0,-35.6,x+1.4,.6,-35.2,'oklch(0.6 0.1 140)');
+  // a bridge across the river
+  vb(26,0,-40,30,.5,-35.5,'oklch(0.75 0.05 60)'); vb(26,.5,-40,26.2,1.1,-35.5,'oklch(0.55 0.13 25)'); vb(29.8,.5,-40,30,1.1,-35.5,'oklch(0.55 0.13 25)');
+}
+// the supermarket (south-east): a wide one-storey store with a glass front, a red sign band and a parking lot,
+// facing the south lane
+{ const X0=72.5, X1=82.5, Z0=4.2, Z1=10.4, wall='oklch(0.95 0.008 90)';
+  vb(X0-.5,0,Z1,X1+.3,.03,15.6,'oklch(0.5 0.008 260)');                                // parking lot
+  for(let x=X0+.8;x<X1;x+=1.8) vb(x,.03,12.4,x+.08,.05,15,'oklch(0.95 0.01 90)');
+  vb(X0,0,Z0,X1,3.6,Z1,wall);
+  vb(X0+.6,.2,Z1,X1-.6,2.6,Z1+.05,'oklch(0.82 0.05 220)');                              // glass front
+  vb(X0+3.6,0,Z1,X0+6.4,2.4,Z1+.07,'oklch(0.7 0.05 220)');                              // sliding doors
+  vb(X0-.1,2.8,Z1,X1+.1,3.6,Z1+.2,'oklch(0.56 0.18 28)');                               // red sign band
+  SIGNS.push({text:'SUPER スーパー', x:(X0+X1)/2, y:3.2, z:Z1+.21, w:X1-X0-3, h:.62, bg:'#c33a2f', fg:'#fff8ec'});
+  vb(X0-.2,3.6,Z0-.2,X1+.2,3.8,Z1+.2,'oklch(0.72 0.01 250)');
+  vb(X1,.2,Z0+1,X1+.05,2.4,Z1-1,'oklch(0.82 0.05 220)');                                // side windows
+  for(let k=0;k<3;k++) vb(X0+1+k*.9,0,Z1+.6,X0+1.5+k*.9,.8,Z1+1.2,'oklch(0.7 0.02 250)');  // shopping carts
+}
+// the gadget museum (22nd century): a white podium, a stepped glass dome, a giant bell out front
+{ const cx=3, cz=9.6, white='oklch(0.97 0.006 240)', blue='oklch(0.62 0.13 245)', glass='oklch(0.82 0.07 215)';
+  vb(cx-9,0,cz-5.8,cx+9,.5,cz+5.8,'oklch(0.88 0.01 240)');                 // plaza
+  vb(cx-7.5,.5,cz-5.5,cx+7.5,3.5,cz+3,white);                            // main hall
+  vb(cx-7.7,3.2,cz-5.7,cx+7.7,3.5,cz+3.2,blue);                          // blue band
+  for(let i=0;i<6;i++) vb(cx-6.6+i*2.3,1.1,cz+3,cx-5.2+i*2.3,2.8,cz+3.05,glass);
+  vb(cx-1.2,.5,cz+3,cx+1.2,2.9,cz+3.06,'oklch(0.45 0.06 245)');           // entrance
+  // stepped dome
+  [[5,0],[4.4,1],[3.6,2],[2.6,2.8],[1.4,3.4]].forEach(([r,h])=>vb(cx-r,3.5+h,cz-1.2-r,cx+r,3.5+h+1,cz-1.2+r, h%2?glass:'oklch(0.9 0.04 220)'));
+  vb(cx-.15,8.9,cz-1.35,cx+.15,10,cz-1.05,'oklch(0.7 0.02 250)');         // antenna
+  vb(cx-.4,10,cz-1.6,cx+.4,10.5,cz-.8,'oklch(0.6 0.18 25)');
+  // giant bell on a pedestal in the plaza
+  vb(cx+5,.5,cz+4,cx+6.6,1.3,cz+5.6,white);
+  vb(cx+5.1,1.3,cz+4.1,cx+6.5,2.5,cz+5.5,'oklch(0.82 0.15 90)');
+  vb(cx+5.3,2.5,cz+4.3,cx+6.3,2.9,cz+5.3,'oklch(0.82 0.15 90)');
+  vb(cx+5,1.85,cz+4,cx+6.6,1.95,cz+5.6,'oklch(0.6 0.13 75)');
+  vb(cx+5.7,1.4,cz+5.5,cx+5.9,1.6,cz+5.6,'oklch(0.3 0.02 60)');
+  // pocket-shaped flower bed (white half-moon)
+  vb(cx-6.6,.5,cz+4.2,cx-4,.8,cz+5.4,white); vb(cx-6.2,.8,cz+4.4,cx-4.4,1,cz+5.2,'oklch(0.72 0.13 0)');
+}
+// neighbourhood rows beyond the side lanes: small two-storey houses, each a little different
+{ const WALLS=['oklch(0.9 0.04 80)','oklch(0.85 0.05 150)','oklch(0.88 0.04 30)','oklch(0.92 0.02 240)','oklch(0.86 0.05 95)'],
+        ROOFS=['oklch(0.5 0.1 30)','oklch(0.5 0.05 245)','oklch(0.45 0.04 60)','oklch(0.55 0.08 160)'], glass='oklch(0.82 0.05 220)';
+  const house=(x,z,face,i)=>{ const w=5+(i%2), d=4, h=2.5+(i%3)*.2, wc=WALLS[i%5], rc=ROOFS[(i*3)%4], fz=face>0?z+d:z;
+    vb(x,0,z,x+w,h,z+d,wc); vb(x-.3,h,z-.3,x+w+.3,h+.25,z+d+.3,rc);
+    vb(x+.5,h+.25,z+.4,x+w-.5,h*2,z+d-.4,wc); vb(x+.2,h*2,z+.1,x+w-.2,h*2+.3,z+d-.1,rc); vb(x+1,h*2+.3,z+.8,x+w-1,h*2+.6,z+d-.8,rc);
+    vb(x+1.5,0,fz-(face>0?0:.06),x+2.4,2,fz+(face>0?.06:0),'oklch(0.5 0.06 55)');
+    vb(x+3,.9,fz-(face>0?0:.05),x+w-.6,2,fz+(face>0?.05:0),glass);
+    vb(x+1.2,h+1,fz-(face>0?.4:-.35),x+w-1.2,h+2,fz-(face>0?.35:-.4),glass);
+    if(i%2===0){ const ax=x+w-1.6, az=z+d/2, top=h*2+.6, m='oklch(0.55 0.01 250)';   // TV antenna
+      vb(ax-.04,top,az-.04,ax+.04,top+1.5,az+.04,m);
+      [1.45,1.15,.85].forEach((y,k)=>vb(ax-.04,top+y,az-.5+k*.1,ax+.04,top+y+.04,az+.5-k*.1,m)); }
+    if(i%3===0){ const sx=x+w-.9; vb(sx-.45,0,fz+(face>0?.15:-1.05),sx+.45,.9,fz+(face>0?1.05:-.15),'oklch(0.6 0.1 145)'); }
+    lot(x-LOT_SIDE, x+w+LOT_SIDE, face>0?z-LOT_BACK:z-LOT_FRONT, face>0?z+d+LOT_FRONT:z+d+LOT_BACK, face, x+1.2, x+2.8, i); };
+  // the lot: a slightly darker garden and a low concrete block wall, open at the gate
+  const LOT_SIDE=.5, LOT_BACK=.4, LOT_FRONT=1.3, FT=.18, FH=.95;
+  const lot=(x0,x1,z0,z1,face,g0,g1,i)=>{
+    const wall=i%4===3?'oklch(0.78 0.03 70)':'oklch(0.84 0.015 85)', cap='oklch(0.72 0.015 80)', fz=face>0?z1-FT:z0;
+    vb(x0,0,z0,x1,.03,z1,'oklch(0.7 0.075 135)');
+    const seg=(a,b,c,d)=>{ vb(a,0,c,b,FH,d,wall); vb(a-.02,FH,c-.02,b+.02,FH+.08,d+.02,cap); };
+    seg(x0,x1,face>0?z0:z1-FT,face>0?z0+FT:z1);               // back
+    seg(x0,x0+FT,z0,z1); seg(x1-FT,x1,z0,z1);                 // sides
+    seg(x0,g0,fz,fz+FT); seg(g1,x1,fz,fz+FT);                 // front, with the gate gap
+    vb(g0-.05,0,fz-.02,g0+.12,FH+.25,fz+FT+.02,cap); vb(g1-.12,0,fz-.02,g1+.05,FH+.25,fz+FT+.02,cap); }; // gate posts
+  // every room, landmark and alley the houses must leave room for: [x0,x1,z0,z1]
+  const RESERVED=[...DEPTS.map(d=>[d.x0-.5,d.x1+.5,d.z0-.5,d.z1+.5]), [LOUNGE.x0-.5,LOUNGE.x1+.5,LOUNGE.z0-.5,LOUNGE.z1+.5],
+    ...ALLEYS.map(([x,z0,z1])=>[x-.3,x+2.3,z0,z1]),
+    [-22.2,-12.4,-26,-18.4],[-12.8,2.8,-26,-18.4],[39.5,83,-28,-18.4],[-4.5,2.5,19,24.5],[-22,-14,18,25],
+    [-6.5,12.5,3.5,15.6],[57,69.5,9.8,16],[23,32.5,-14.2,-3.6],[72,83,3.5,16]];
+  const free=(x0,x1,z0,z1)=>!RESERVED.some(([a,b,c,d])=>x0<b&&x1>a&&z0<d&&z1>c);
+  let i=0;
+  // rows: [z, face] — face +1 fronts south, -1 fronts north (toward the nearest street)
+  const ROWS=[[-24.6,1],[-14.4,-1],[-9.2,1],[4.7,-1],[10.4,1],[20.3,-1]];
+  // pack each row left to right: take a plot when it fits, otherwise slide one tile and try again
+  ROWS.forEach(([z,face],k)=>{ for(let xx=-21.5;xx<=76;){
+    const w=5+(i%2);
+    if(free(xx-.55,xx+w+.55,z-1.4,z+5.4)){ house(xx,z,face,i); i++; xx+=w+1.05; } else xx+=1; } });
+  // Dekisugi's house (south-west): neat white walls, dark green roof, a hedge
+  house(-21,20.3,-1,3); vb(-20.3,0,19.4,-17.5,.7,19.8,'oklch(0.58 0.1 145)');
+
+}
+// painted signs (canvas text on a thin plane)
+function letterSigns(){ SIGNS.forEach(sg=>{
+  const c=document.createElement('canvas'), W=512, H=Math.round(512*sg.h/sg.w); c.width=W; c.height=H; const g=c.getContext('2d');
+  g.fillStyle=sg.bg; g.fillRect(0,0,W,H); g.fillStyle=sg.fg; g.textAlign='center'; g.textBaseline='middle';
+  g.font=`bold ${Math.round(H*.7)}px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif`; g.fillText(sg.text,W/2,H/2+2);
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(sg.w,sg.h), new THREE.MeshLambertMaterial({map:t}));
+  m.position.set(sg.x,sg.y,sg.z); if(sg.face===-1) m.rotation.y=Math.PI; scene.add(m); }); }
+
+// ───────────── street furniture ─────────────
+// utility poles (south side of the main road, both side lanes): concrete pole, two crossbars, a transformer on every third one
+const POLE_LINES=[], POLE_H=6.2;
+const nearDoor = x => [...DEPTS.filter(d=>!d.top).map(d=>d.cx), LOUNGE.cx, 3].some(cx=>Math.abs(x-cx)<2.6)
+                   || ALLEYS.some(([ax])=>x>ax-1.2&&x<ax+3.2);
+[2.55,18.4,-18.4].forEach(z=>{
+  const line=[];
+  for(let x=-20;x<82;x+=9){ let px=x; if(nearDoor(px)) px+=3.5; if(nearDoor(px)||px>81) continue;
+    line.push(px); }
+  line.forEach((x,k)=>{ const c='oklch(0.72 0.01 80)', m='oklch(0.4 0.01 250)';
+    vb(x-.12,0,z-.12,x+.12,POLE_H,z+.12,c);
+    vb(x-.06,POLE_H-.6,z-.75,x+.06,POLE_H-.5,z+.75,m); vb(x-.06,POLE_H-1.4,z-.55,x+.06,POLE_H-1.3,z+.55,m);
+    [-.7,0,.7].forEach(o=>vb(x-.05,POLE_H-.5,z+o-.05,x+.05,POLE_H-.38,z+o+.05,'oklch(0.9 0.01 90)'));
+    if(k%3===1){ vb(x-.55,POLE_H-2.6,z-.3,x-.15,POLE_H-1.7,z+.1,'oklch(0.6 0.01 250)'); }
+    vb(x-.15,1.6,z-.13,x+.15,2.1,z+.13,'oklch(0.85 0.1 90)');          // the little yellow tag
+  });
+  POLE_LINES.push({z,xs:line});
+});
+// red postboxes
+[[2.4,18.8],[56.8,15.4],[-6.2,4.2]].forEach(([x,z])=>{ vb(x-.28,0,z-.28,x+.28,1.15,z+.28,'oklch(0.55 0.18 28)');
+  vb(x-.32,1.15,z-.32,x+.32,1.3,z+.32,'oklch(0.5 0.17 28)'); vb(x-.18,.85,z+.28,x+.18,.92,z+.3,'oklch(0.25 0.02 30)'); });
+// vending machines: a lit front with rows of cans
+const CANS=['oklch(0.55 0.15 25)','oklch(0.6 0.1 245)','oklch(0.65 0.1 150)','oklch(0.8 0.12 85)','oklch(0.3 0.03 50)'];
+const vend=(x,z,face,body)=>{ const fz=z+face*.36;
+  vb(x-.45,0,z-.35,x+.45,1.8,z+.35,body);
+  vb(x-.38,.95,fz-(face>0?0:.02),x+.38,1.6,fz+(face>0?.02:0),'oklch(0.96 0.02 220)');
+  for(let r=0;r<3;r++) for(let k=0;k<5;k++) vb(x-.32+k*.14,1.02+r*.19,fz-(face>0?0:.04),x-.22+k*.14,1.14+r*.19,fz+(face>0?.04:0),CANS[(r*5+k)%CANS.length]);
+  vb(x-.3,.2,fz-(face>0?0:.03),x+.3,.35,fz+(face>0?.03:0),'oklch(0.25 0.01 250)'); };
+vend(-4.4,18.9,-1,'oklch(0.55 0.17 28)'); vend(-5.4,18.9,-1,'oklch(0.97 0.005 240)');
+vend(13,4.3,-1,'oklch(0.97 0.005 240)'); vend(35,4.3,-1,'oklch(0.55 0.17 28)');
+{ const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), SCENERY.length);
+  im.castShadow=true; im.receiveShadow=true; const o=new THREE.Object3D();
+  SCENERY.forEach((b,i)=>{ o.scale.set(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0); o.position.set((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2);
+    o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,b.c); });
+  scene.add(im); }
+letterSigns();
+// power lines between the poles, sagging a little
+{ const pts=[], SEG=10, SAG=.35;
+  POLE_LINES.forEach(({z,xs})=>{ for(let k=0;k<xs.length-1;k++){ const a=xs[k], b=xs[k+1];
+    [[-.7,POLE_H-.38],[0,POLE_H-.38],[.7,POLE_H-.38],[0,POLE_H-1.3]].forEach(([o,y])=>{
+      for(let j=0;j<SEG;j++){ const t0=j/SEG, t1=(j+1)/SEG, s0=SAG*4*t0*(1-t0), s1=SAG*4*t1*(1-t1);
+        pts.push(a+(b-a)*t0, y-s0, z+o, a+(b-a)*t1, y-s1, z+o); } }); } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts,3));
+  scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({color:toColor('oklch(0.3 0.01 250)')}))); }
+// manhole covers on the road
+{ const m=new THREE.MeshLambertMaterial({color:toColor('oklch(0.42 0.01 250)')}), geo=new THREE.CylinderGeometry(.45,.45,.03,16);
+  for(let x=-16;x<80;x+=13){ const o=new THREE.Mesh(geo,m); o.position.set(x+.5,.015,1); o.receiveShadow=true; scene.add(o); } }
+// curved traffic mirrors where the alleys meet the main road
+{ const poleM=new THREE.MeshLambertMaterial({color:toColor('oklch(0.68 0.15 50)')}), glassM=new THREE.MeshLambertMaterial({color:toColor('oklch(0.88 0.03 220)')});
+  ALLEYS.forEach(([x,z0,z1])=>{ const north=z1<=-3, px=x-.4, pz=north?-3.4:3.4;
+    const p=new THREE.Mesh(new THREE.BoxGeometry(.09,2.7,.09),poleM); p.position.set(px,1.35,pz); p.castShadow=true; scene.add(p);
+    const ring=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.08,20),poleM), face=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,.1,20),glassM);
+    [ring,face].forEach(o=>{ o.rotation.x=Math.PI/2; o.rotation.z=north?-Math.PI/4:Math.PI/4; o.position.set(px,2.75,pz); scene.add(o); }); }); }
+// clouds: soft overlapping puffs, big in the middle and smaller at the ends, with a flat-ish base;
+// they drift slowly along the far horizon (still under reduced motion)
+const CLOUDS=[];
+{ const m=new THREE.MeshLambertMaterial({color:0xffffff, emissive:toColor('oklch(0.8 0.02 230)'), emissiveIntensity:.45});
+  const ball=new THREE.SphereGeometry(1,20,14);
+  for(let k=0;k<9;k++){ const g=new THREE.Group(), n=5+k%3, len=n*1.5;
+    for(let j=0;j<n;j++){ const t=j/(n-1), bulge=Math.sin(t*Math.PI);          // 0 at the ends, 1 in the middle
+      const r=1.1+bulge*1.4+rnd(k,j)*.5, b=new THREE.Mesh(ball,m);
+      b.scale.set(r*1.15, r*.85, r);
+      b.position.set(-len/2+t*len, r*.35+bulge*.4, (rnd(j,k)-.5)*1.2); g.add(b); }
+    // a few small puffs on top for the cauliflower look
+    for(let j=0;j<3;j++){ const r=.9+rnd(k,j+9)*.5, b=new THREE.Mesh(ball,m);
+      b.scale.set(r,r*.9,r); b.position.set((j-1)*len*.22, 2.2+rnd(k,j+3)*.5, (rnd(j+3,k)-.5)); g.add(b); }
+    // flatten the underside
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.6,24),m); base.scale.set(len*.55,1,1.4); base.position.y=.1; g.add(base);
+    const far=k%3!==2;   // most along the north horizon, a few to the west
+    g.position.set(far? -40+k*17 : -40-rnd(k,9)*8, 14+rnd(k,4)*6, far? -54-rnd(k,5)*10 : -30+k*5);
+    g.scale.setScalar(.8+rnd(k,7)*.5);
+    g.userData.v = .25+rnd(k,6)*.25; scene.add(g); CLOUDS.push(g); } }
+
+
+// pixel-font signs
+function makeSprite(draw, w, h, worldH){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearFilter; t.encoding=THREE.sRGBEncoding;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
+  s.scale.set(worldH*w/h, worldH, 1); s.userData.canvas=c; s.userData.draw=draw; return s;
+}
+// labels (room signs, agent tags, speech bubbles) grow when the camera zooms out so they stay readable
+// on the big map, shrink back to world size up close, and draw on top of buildings
+const LABELS=[];
+function label(s, max){
+  s.material.depthTest=false; s.renderOrder=Math.max(s.renderOrder,4);
+  LABELS.push({s, max, bx:s.scale.x, by:s.scale.y}); return s;
+}
+function updateLabels(){
+  for(let i=LABELS.length-1;i>=0;i--){ const l=LABELS[i];
+    if(!l.s.parent){ LABELS.splice(i,1); continue; }
+    const k=Math.min(l.max, Math.max(1, l.max/camera.zoom)); l.s.scale.set(l.bx*k, l.by*k, 1); }
+}
+function signFor(d){
+  const txt = `${d.glyph} ${d.name}`;
+  const s = makeSprite((g,w,h)=>{
+    g.font='28px Silkscreen'; g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(0,0,w,h,8); g.fill();
+    g.fillStyle=cssHex(d.col); g.fillRect(0,h-6,w,6);
+    g.fillStyle=cssHex('--ink'); g.textBaseline='middle'; g.fillText(txt,16,h/2-2);
+  }, 28*txt.length*.78+32, 52, 1.1);
+  s.center.set(.5,0); s.position.set(d.cx, 1.6, d.z1-.4); scene.add(s); d.sign=label(s, 2.4);   // on the camera-facing edge, below the agents' tags
+}
+
+// ───────────── assets ─────────────
+const loader = new THREE.GLTFLoader();
+const load = url => new Promise((res,rej)=>loader.load(url,res,undefined,rej));
+const FURN = 'models/kenney/furniture/', CHAR = 'models/kenney/chars/';
+const PROTO = {};
+const FS = 2.2; // furniture scale
+async function loadFurniture(names){
+  await Promise.all(names.map(async n=>{
+    const g = await load(FURN+n+'.glb'); const m=g.scene;
+    m.scale.setScalar(FS);
+    const b=new THREE.Box3().setFromObject(m), c=b.getCenter(new THREE.Vector3());
+    m.position.set(-c.x,-b.min.y,-c.z);
+    const holder=new THREE.Group(); holder.add(m);
+    holder.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+    PROTO[n]=holder;
+  }));
+}
+function place(n, x, z, rotDeg=0, y=0, s=1){
+  const o=PROTO[n].clone(true); o.position.set(x,y,z); o.rotation.y=rotDeg*Math.PI/180; o.scale.setScalar(s); scene.add(o);
+  if(/^bookcase(Open|ClosedWide)/.test(n)) fillShelves(o);
+  return o;
+}
+
+// the Kenney bookcases come with empty shelves: find each shelf by casting a ray down
+// through the middle of the case, then line the shelf with books of mixed size and colour
+const BOOK_COLS=['oklch(0.55 0.13 25)','oklch(0.6 0.1 245)','oklch(0.62 0.1 150)','oklch(0.78 0.12 85)','oklch(0.5 0.06 55)','oklch(0.9 0.02 90)','oklch(0.55 0.1 300)'];
+const BOOKS=[];
+function fillShelves(o){
+  o.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(o), size=box.getSize(new THREE.Vector3()), c=box.getCenter(new THREE.Vector3());
+  const alongX = size.x>=size.z, W=(alongX?size.x:size.z)-.12, Dp=(alongX?size.z:size.x)*.6;
+  const hits=new THREE.Raycaster(new THREE.Vector3(c.x,box.max.y+.05,c.z), new THREE.Vector3(0,-1,0)).intersectObject(o,true)
+    .filter(h=>h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).y>.9).map(h=>h.point.y);
+  const ys=[...new Set(hits.map(y=>+y.toFixed(3)))].sort((a,b)=>b-a);   // shelf tops, high to low
+  const tops=[box.max.y, ...ys];
+  ys.forEach((y,k)=>{
+    const gap = Math.min(tops[k] , ...ys.filter(v=>v>y+.05)) - y; if(gap<.12 || y>box.max.y-.08) return;
+    let u=-W/2, n=0;
+    while(u<W/2-.04){
+      const r=rnd(u*31+y*7, c.x+c.z+n), t=.035+r*.04, h=gap*(.55+r*.3);
+      if(u+t>W/2) break;
+      if(r>.93 && n){ u+=.06; n++; continue; }                       // a small gap now and then
+      const p=u+t/2;
+      BOOKS.push({x:alongX?c.x+p:c.x, z:alongX?c.z:c.z+p, y:y+h/2, sx:alongX?t:Dp, sz:alongX?Dp:t, h, col:BOOK_COLS[Math.floor(r*997)%BOOK_COLS.length]});
+      u+=t+.004; n++;
+    }
+  });
+}
+function buildBooks(){
+  if(!BOOKS.length) return;
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshLambertMaterial(), BOOKS.length);
+  im.castShadow=true; const o=new THREE.Object3D();
+  BOOKS.forEach((b,i)=>{ o.position.set(b.x,b.y,b.z); o.scale.set(b.sx,b.h,b.sz); o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,toColor(b.col)); });
+  scene.add(im);
+}
+
+// stations: where an agent stands + which way it faces (deg, 0 = +z)
+function station(d, dx, dz, face){ return {pos:new THREE.Vector3(D[d].cx+dx,0,D[d].cz+dz), face:face*Math.PI/180, room:d}; }
+const S = {};
+let boardTex, boardCanvas;
+function furnish(){
+  // Nobita's room (HQ): tatami, his desk, the closet, a chabudai and the task board
+  { const d=D.hq;
+    place('deskCorner', d.cx-3, d.cz-1, 0); place('chairDesk', d.cx-3, d.cz+.4, 180);
+    place('lampSquareTable', d.cx-3.6, d.cz-1.3, 0, .84);
+    boardCanvas=document.createElement('canvas'); boardCanvas.width=640; boardCanvas.height=360;
+    boardTex=new THREE.CanvasTexture(boardCanvas); boardTex.encoding=THREE.sRGBEncoding;
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(5.4,3.1,.2), new THREE.MeshLambertMaterial({color:capC}));
+    frame.position.set(d.cx+2.2,1.9,d.z0+.75); frame.castShadow=true; scene.add(frame); D.hq.board=frame;
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(5.1,2.85), new THREE.MeshBasicMaterial({map:boardTex}));
+    face.position.set(d.cx+2.2,1.9,d.z0+.86); scene.add(face);
+    S.hqDesk = station('hq',-3,.9,180); S.hqBoard = station('hq',2.2,-2.2,180); S.hqHand = station('hq',-1.2,1.6,-90);
+  }
+  // Library (Research): rows of bookcases, reading desk
+  { const d=D.res, z=d.z0+.9;
+    D.res.shelves=[-4,-1.5,1,3.5].map((x,i)=>place(i%2?'bookcaseOpen':'bookcaseClosedWide', d.cx+x, z, 0));
+    [-4,4].forEach(x=>place('bookcaseClosedWide', d.cx+x, d.cz+1.5, 90*(x<0?1:-1)));
+    place('desk', d.cx, d.cz+1.2, 0); place('chairDesk', d.cx, d.cz+2.2, 180); place('books', d.cx+.3, d.cz+.9, 20, .84);
+    place('lampRoundTable', d.cx-.5, d.cz+.9, 0, .84);
+    S.resShelfA = station('res',-2.7,-2.2,180); S.resShelfB = station('res',2.2,-2.2,180); S.resDesk = station('res',0,2.4,180);
+  }
+  // Classroom (Planning): blackboard at the front, rows of school desks
+  { const d=D.plan;
+    const wb=new THREE.Mesh(new THREE.BoxGeometry(6,2.6,.05), new THREE.MeshLambertMaterial({color:toColor('oklch(0.42 0.06 160)'),transparent:true,opacity:0}));
+    wb.position.set(d.cx,2.7,d.z0+.75); scene.add(wb); D.plan.wall=wb; D.plan.notes=[];
+    [[-3,0],[0,0],[3,0],[-3,2.6],[3,2.6]].forEach(([x,z])=>{ place('table', d.cx+x, d.cz+z, 0, 0, .7); place('chair', d.cx+x, d.cz+z+.8, 180, 0, .85); });
+    S.planBoard = station('plan',0,-2.6,180); S.planTable = station('plan',0,2.9,180);
+  }
+  // Gadget lab (Engineering): Nobita's workbenches full of gadgets
+  { const d=D.eng; D.eng.screens=[];
+    [[-3.2,-1.5],[1.2,-1.5],[-3.2,2],[1.2,2]].forEach(([x,z])=>{
+      place('desk', d.cx+x, d.cz+z, 180); const sc=place('computerScreen', d.cx+x+.3, d.cz+z+.25, 180, .84);
+      place('chairDesk', d.cx+x, d.cz+z-1, 0); D.eng.screens.push(sc);
+    });
+    S.engA = station('eng',-3.2,-2.5,0); S.engB = station('eng',1.2,-2.5,0); S.engC = station('eng',-3.2,1,0);
+  }
+  // Empty lot (QA): pipes, a scoreboard TV and the pass/fail lamp
+  { const d=D.qa;
+    place('televisionVintage', d.cx+4.5, d.cz-1.5, -90);
+    D.qa.lamp = makeSprite(()=>{}, 120, 120, 1.2); D.qa.lamp.position.set(d.cx+4.5, 3.3, d.cz-1.5); scene.add(D.qa.lamp); setLamp(null);
+    S.qaBench = station('qa',-2.2,1.6,0); S.qaBench2 = station('qa',1.6,1.6,0); S.qaTv = station('qa',3,-1.5,90);
+  }
+  // Teacher's room (Review): desk with the test papers, cabinets
+  { const d=D.rev;
+    place('desk', d.cx, d.cz-.4, 0); place('chairDesk', d.cx, d.cz+.7, 180);
+    place('bookcaseClosedDoors', d.cx-4, d.z1-1, 180); place('bookcaseClosedDoors', d.cx+4, d.z1-1, 180);
+    place('pottedPlant', d.x0+1.4, d.z0+1.4); place('books', d.cx-.6, d.cz-.5, 0, .84);
+    S.revDesk = station('rev',0,1,180); S.revShelf = station('rev',-4,2.6,0);
+  }
+  // Living room (Lounge): tatami, sofa, vintage TV, chabudai with dorayaki
+  { const L=LOUNGE;
+    const sofaL=place('loungeSofaLong', L.cx+2.8, L.cz-2, -90), sofaS=place('loungeSofa', L.cx+2.8, L.cz+2.2, -90);
+    seatsLounge.push(...sofaSeats(sofaL,2), ...sofaSeats(sofaS,2),
+      ...[[0,-1.25],[0,1.25]].map(([x,z])=>({pos:new THREE.Vector3(L.cx+x,0,L.cz+z), face:Math.atan2(-x,-z), room:'lounge'})));   // facing the chabudai
+    place('televisionVintage', L.x0+1, L.cz, 90); place('pottedPlant', L.x1-1.4, L.z1-1.3);
+    const s=makeSprite((g,w,h)=>{ g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(0,0,w,h,8); g.fill(); g.fillStyle=cssHex('--ink'); g.font='28px Silkscreen'; g.textBaseline='middle'; g.fillText('☕ LIVING ROOM',16,h/2-2); }, 300, 52, 1.1);
+    s.center.set(.5,0); s.position.set(L.cx, 1.6, L.z1-.3); scene.add(s); label(s, 2.4);
+  }
+  DEPTS.forEach(signFor);
+  buildBooks();
+}
+
+// ───────────── 22nd-century room tech ─────────────
+// Every room has one future device that powers up only while an agent is working in it, and every working
+// agent gets a holo floor ring and a floating screen. Idle rooms stay quiet; reduced motion keeps the glow
+// but drops spinning and sweeping.
+const TECH=[], ROOM_LEVEL={};
+const holo=(c,op=.5)=>new THREE.MeshBasicMaterial({color:c, transparent:true, opacity:op, depthWrite:false, side:THREE.DoubleSide});
+const solid=c=>new THREE.MeshLambertMaterial({color:toColor(c)});
+function mesh(geo, mat, x, y, z, parent=scene){ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); parent.add(m); return m; }
+function fade(mats, level, max){ mats.forEach(m=>m.opacity=level*max); }
+function furnishTech(){
+  // Nobita's room: mission-control hologram of the whole town; each room's block lights when it works
+  { const d=D.hq, px=d.cx+1.6, pz=d.cz+2;
+    mesh(new THREE.CylinderGeometry(.42,.5,.75,20), solid('oklch(0.95 0.01 240)'), px,.375,pz);
+    const ringM=holo(d.color,.0); mesh(new THREE.TorusGeometry(.44,.04,8,32), ringM, px,.76,pz).rotation.x=Math.PI/2;
+    const g=new THREE.Group(); g.position.set(px,1.25,pz); scene.add(g);
+    const discM=holo(toColor('oklch(0.8 0.1 220)'),0); mesh(new THREE.CircleGeometry(.95,40), discM, 0,-.2,0, g).rotation.x=-Math.PI/2;
+    const coneM=holo(toColor('oklch(0.85 0.08 220)'),0); mesh(new THREE.CylinderGeometry(.95,.4,.45,32,1,true), coneM, 0,-.43,0, g);
+    const blocks=[...DEPTS, LOUNGE].map(r=>{ const m=holo(r.color||toColor('oklch(0.8 0.05 80)'),0);
+      const b=mesh(new THREE.BoxGeometry((r.x1-r.x0)/60,.12,(r.z1-r.z0)/60), m, (r.cx-30)/60, -.12, (r.cz+6)/60, g); return {r,m,b}; });
+    TECH.push({room:'*', update(lv,t){ fade([discM],lv,.28); fade([coneM],lv,.12); ringM.opacity=.25+lv*.6;
+      blocks.forEach(({r,m,b})=>{ const l=ROOM_LEVEL[r.id]||0; m.opacity=lv*(.25+.7*l); b.scale.y=1+l*3; b.position.y=-.12+l*.18; });
+      if(!REDUCED) g.rotation.y=t*.25; }});
+  }
+  // Library: a floating knowledge crystal with pages orbiting it
+  { const d=D.res, cx=d.cx, cy=2.35, cz=d.cz+1.1;
+    const crystalM=holo(toColor('oklch(0.7 0.14 230)'),.45), crystal=mesh(new THREE.OctahedronGeometry(.42), crystalM, cx,cy,cz);
+    const pageM=holo(toColor('oklch(0.8 0.1 225)'),0);
+    const pages=Array.from({length:6},(_,k)=>mesh(new THREE.PlaneGeometry(.34,.44), pageM, cx,cy,cz));
+    const beamM=holo(toColor('oklch(0.85 0.08 220)'),0); mesh(new THREE.CylinderGeometry(.05,.3,cy-.84,16,1,true), beamM, cx,.84+(cy-.84)/2,cz);
+    TECH.push({room:'res', update(lv,t){ crystalM.opacity=.4+lv*.5; fade([pageM],lv,.9); fade([beamM],lv,.35);
+      crystal.position.y=cy+(REDUCED?0:Math.sin(t*2)*.08*lv); if(!REDUCED) crystal.rotation.y=t*(.3+lv*1.5);
+      pages.forEach((p,k)=>{ const a=k/6*Math.PI*2+(REDUCED?0:t*.9), r=.55+lv*.35; p.position.set(cx+Math.cos(a)*r, cy+Math.sin(a*2+t)*.12, cz+Math.sin(a)*r); p.rotation.y=-a; }); }});
+  }
+  // Classroom: holographic plan cards over the blackboard, lighting up one step at a time
+  { const d=D.plan, y=3.85, z=d.z0+1;
+    const cards=[-1.8,0,1.8].map(x=>{ const m=holo(d.color,0), f=holo(toColor('oklch(0.97 0.01 90)'),0);
+      mesh(new THREE.PlaneGeometry(1.4,.85), m, d.cx+x,y,z); mesh(new THREE.PlaneGeometry(1.1,.08), f, d.cx+x,y+.22,z+.01);
+      mesh(new THREE.PlaneGeometry(.8,.06), f, d.cx+x-.15,y+.02,z+.01); mesh(new THREE.PlaneGeometry(.95,.06), f, d.cx+x-.07,y-.16,z+.01); return {m,f}; });
+    const linkM=holo(toColor('oklch(0.9 0.05 355)'),0); [-.9,.9].forEach(x=>mesh(new THREE.PlaneGeometry(.4,.04), linkM, d.cx+x,y,z));
+    TECH.push({room:'plan', update(lv,t){ const step=REDUCED?3:Math.floor(t*1.2)%4;
+      cards.forEach(({m,f},k)=>{ const on=k<step?1:.55; m.opacity=lv*.7*on; f.opacity=lv*.95*on; }); linkM.opacity=lv*.8; }});
+  }
+  // Gadget lab: a fabricator — glass dome, spinning core and a robotic arm
+  { const d=D.eng, fx=d.cx+4.1, fz=d.cz+3.1;
+    mesh(new THREE.CylinderGeometry(.6,.7,.55,24), solid('oklch(0.6 0.02 250)'), fx,.275,fz);
+    mesh(new THREE.SphereGeometry(.55,24,12,0,Math.PI*2,0,Math.PI/2), holo(toColor('oklch(0.88 0.04 220)'),.28), fx,.55,fz);
+    const coreM=holo(d.color,.3), core=mesh(new THREE.IcosahedronGeometry(.2), coreM, fx,.85,fz);
+    const arm=new THREE.Group(); arm.position.set(fx-.75,.55,fz); scene.add(arm);
+    mesh(new THREE.BoxGeometry(.14,.9,.14), solid('oklch(0.85 0.01 250)'), 0,.45,0, arm);
+    const fore=new THREE.Group(); fore.position.y=.9; arm.add(fore);
+    mesh(new THREE.BoxGeometry(.12,.7,.12), solid('oklch(0.85 0.01 250)'), 0,.35,0, fore);
+    const tipM=holo(d.color,0); mesh(new THREE.SphereGeometry(.07,10,8), tipM, 0,.72,0, fore);
+    const sparkM=holo(toColor('oklch(0.95 0.12 90)'),0), spark=mesh(new THREE.CylinderGeometry(.015,.015,.5,6), sparkM, fx,.95,fz);
+    TECH.push({room:'eng', update(lv,t){ coreM.opacity=.25+lv*.65; tipM.opacity=lv; sparkM.opacity=lv*(REDUCED?.6:(Math.sin(t*25)>.3?.9:.1));
+      if(!REDUCED){ core.rotation.set(t*lv*2,t*lv*3,0); core.position.y=.85+Math.sin(t*3)*.06*lv;
+        arm.rotation.z=-.5-.25*lv*Math.sin(t*1.7); fore.rotation.z=-1.1+.5*lv*Math.sin(t*2.3+1); } else { arm.rotation.z=-.5; fore.rotation.z=-1.1; } }});
+  }
+  // Empty lot: a wireframe test dome over the pipes with a scanning ring
+  { const d=D.qa, cx=d.cx-.3, cz=d.cz-.4;
+    const domeM=new THREE.LineBasicMaterial({color:d.color, transparent:true, opacity:0, depthWrite:false});
+    const dome=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(2.6,1)), domeM); dome.position.set(cx,.4,cz); dome.scale.y=.75; scene.add(dome);
+    const ringM=holo(d.color,0), ring=mesh(new THREE.TorusGeometry(2.3,.04,8,48), ringM, cx,.5,cz); ring.rotation.x=Math.PI/2;
+    TECH.push({room:'qa', update(lv,t){ domeM.opacity=lv*.7; ringM.opacity=lv*.8;
+      const k=REDUCED?.5:(Math.sin(t*1.6)+1)/2; ring.position.y=.3+k*1.6; const r=Math.sqrt(Math.max(.05,1-((ring.position.y-.4)/1.95)**2)); ring.scale.set(r,r,1);
+      if(!REDUCED) dome.rotation.y=t*.15; }});
+  }
+  // Teacher's room: a scanner arch over the desk with a laser sweeping the test papers
+  { const d=D.rev, x0=d.cx-1.2, x1=d.cx+1.2, z=d.cz-.4, frame=solid('oklch(0.95 0.01 240)'), strip=holo(d.color,.2);
+    [x0,x1].forEach(x=>{ mesh(new THREE.BoxGeometry(.16,2.3,.3), frame, x,1.15,z); mesh(new THREE.BoxGeometry(.04,2,.32), strip, x,1.2,z); });
+    mesh(new THREE.BoxGeometry(2.56,.18,.34), frame, d.cx,2.35,z);
+    const laserM=holo(toColor('oklch(0.7 0.18 25)'),0), laser=mesh(new THREE.PlaneGeometry(2.25,1.1), laserM, d.cx,1.5,z); laser.rotation.x=-Math.PI/2;
+    TECH.push({room:'rev', update(lv,t){ strip.opacity=.2+lv*.7; laserM.opacity=lv*.35;
+      laser.position.y=REDUCED?1.2:.9+((Math.sin(t*1.4)+1)/2)*1.2; }});
+  }
+  // every agent: a holo floor ring with a soft light column, and a floating screen while it works
+  agents.forEach(a=>{
+    const ringM=holo(toColor('oklch(0.8 0.1 220)'),0), colM=holo(toColor('oklch(0.85 0.08 220)'),0);
+    const ring=mesh(new THREE.RingGeometry(.5,.66,40), ringM, 0,.04,0); ring.rotation.x=-Math.PI/2;
+    const padM=holo(toColor('oklch(0.8 0.1 220)'),0), pad=mesh(new THREE.CircleGeometry(.5,40), padM, 0,.035,0); pad.rotation.x=-Math.PI/2;
+    const col=mesh(new THREE.CylinderGeometry(.5,.5,2.2,24,1,true), colM, 0,1.1,0);
+    const c=document.createElement('canvas'); c.width=256; c.height=150;
+    const tex=new THREE.CanvasTexture(c); tex.encoding=THREE.sRGBEncoding;
+    const scr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, opacity:0, depthWrite:false}));
+    scr.scale.set(1.5,.88,1); scr.renderOrder=3; scene.add(scr);
+    a.tech={ring, ringM, pad, padM, col, colM, scr, c, tex, lv:0, redraw:0};
+  });
+}
+function drawWorkScreen(a, t){
+  const {c, tex}=a.tech, g=c.getContext('2d'), W=c.width, H=c.height, col=cssHex(D[a.room]?.col||'--focus');
+  g.clearRect(0,0,W,H);
+  g.fillStyle='rgba(225,240,255,.82)'; g.beginPath(); g.roundRect(4,4,W-8,H-8,12); g.fill();
+  g.lineWidth=4; g.strokeStyle=col; g.stroke();
+  g.fillStyle=col; g.fillRect(4,4,W-8,30);
+  g.fillStyle='#fff'; g.font='600 18px "IBM Plex Mono",monospace'; g.textBaseline='middle';
+  g.fillText(`${a.state.g||'›'} ${(a.state.short||'').slice(0,18)}`,14,20);
+  // scrolling "code" lines: the agent is busy
+  const off=REDUCED?0:Math.floor(t*6);
+  for(let k=0;k<5;k++){ const r=rnd(a.i*7+k+off, k*3+a.i), w=40+r*150, ind=(Math.floor(r*9)%3)*14;
+    g.fillStyle=k===4&&!REDUCED&&(off%2)?col:'rgba(40,60,90,.55)'; g.fillRect(16+ind, 46+k*19, w-ind, 8); }
+  tex.needsUpdate=true;
+}
+function updateTech(dt, t){
+  const want={};
+  agents.forEach(a=>{
+    // busy inside a room (working, or stepping between spots in it) — not while flying or using the door,
+    // and not on the way back to rest
+    const travelling = a.act && (a.act.flight || a.act.portal || (a.act.type==='go' && a.act.st && a.act.st.room!==a.room));
+    const working = a.room && a.room!=='lounge' && (a.act || a.plan.length) && !travelling && !a.state.idle;
+    if(working) want[a.room]=1;
+    const T=a.tech; if(!T) return;
+    T.lv = REDUCED ? (working?1:0) : T.lv + ((working?1:0)-T.lv)*Math.min(1,dt*4);
+    const p=a.g.position; T.ring.position.set(p.x,.04,p.z); T.pad.position.set(p.x,.035,p.z); T.col.position.set(p.x,1.1,p.z);
+    const c=D[a.room]?.color; if(c){ T.ringM.color.copy(c); T.colM.color.copy(c); T.padM.color.copy(c); }
+    T.ringM.opacity=T.lv*.95; T.padM.opacity=T.lv*.3; T.colM.opacity=T.lv*.18;
+    if(!REDUCED){ const s=1+Math.sin(t*3+a.i)*.06; T.ring.scale.set(s,s,1); }
+    const f=fwd(a); T.scr.position.set(p.x+f.x*.9, 1.5, p.z+f.z*.9); T.scr.material.opacity=T.lv;
+    T.redraw-=dt; if(T.lv>.02 && T.redraw<=0){ drawWorkScreen(a,t); T.redraw=.18; }
+  });
+  [...DEPTS.map(d=>d.id),'lounge'].forEach(id=>{ const cur=ROOM_LEVEL[id]||0, w=want[id]||0;
+    ROOM_LEVEL[id] = REDUCED ? w : cur+(w-cur)*Math.min(1,dt*3); });
+  const any=Math.max(...Object.values(ROOM_LEVEL));
+  TECH.forEach(T=>T.update(T.room==='*' ? Math.max(any, ROOM_LEVEL.hq||0) : (ROOM_LEVEL[T.room]||0), t));
+}
+// lounge seats: four on the sofa cushions facing the TV (measured from the sofa models), two on the floor
+// cushions by the chabudai facing the table
+const seatsLounge = [];
+const SIT_DROP = .2;   // the Sit clip lowers the hips about this far below the root
+function sofaSeats(sofa, n){
+  sofa.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(sofa), size=b.getSize(new THREE.Vector3()), c=b.getCenter(new THREE.Vector3());
+  // the sofas face -x (toward the TV); sit a little in front of the backrest, at cushion height
+  const x=c.x-size.x*.12, y=Math.max(0, b.min.y+size.y*.42-SIT_DROP);
+  return Array.from({length:n},(_,k)=>({pos:new THREE.Vector3(x, y, b.min.z+size.z*(k+.5)/n), face:-Math.PI/2, room:'lounge'}));
+}
+
+function setLamp(state){
+  const L=D.qa.lamp; if(!L) return;
+  const c=L.userData.canvas, g=c.getContext('2d'); g.clearRect(0,0,120,120);
+  const col = state==='pass'?cssHex('--ok'):state==='fail'?cssHex('--bad'):cssHex('--ink-3');
+  g.fillStyle=cssHex('--paper'); g.beginPath(); g.arc(60,60,54,0,7); g.fill();
+  g.lineWidth=10; g.strokeStyle=col; g.stroke();
+  g.fillStyle=col; g.font='bold 54px "IBM Plex Mono"'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText(state==='pass'?'✓':state==='fail'?'✕':'·',60,64);
+  L.material.map.needsUpdate=true;
+}
+
+// ───────────── agents ─────────────
+const TEAM = [
+  {name:'main',     dept:'hq',   model:'character-h', role:'โดเรมอน · สั่งงาน',   cast:'../doraemon.glb', h:1.35},
+  {name:'Explore',  dept:'res',  model:'character-c', role:'เดคิสุงิ · สืบค้น',    cast:'dekisugi.glb', h:1.5},
+  {name:'Plan',     dept:'plan', model:'character-e', role:'ชิซุกะ · วางแผน',      cast:'shizuka.glb',  h:1.45},
+  {name:'general',  dept:'eng',  model:'character-k', role:'โนบิตะ · เขียนโค้ด',   cast:'nobita.glb',   h:1.5},
+  {name:'tester',   dept:'qa',   model:'character-n', role:'ไจแอนท์ · ทดสอบ',     cast:'gian.glb',     h:1.7},
+  {name:'reviewer', dept:'rev',  model:'character-q', role:'คุณครู · ตรวจงาน',     cast:'sensei.glb',   h:1.95},
+];
+const agents=[];
+const ALIAS = { Idle:[/^idle$/i,/idle/i,/stand/i], Walk:[/^walk$/i,/walk/i,/run/i], Work:[/interact-right/i,/interact/i,/attack/i,/punch/i,/type/i],
+  Pick:[/pick-up/i,/pick/i,/interact/i], Yes:[/emote-yes/i,/yes/i,/nod/i,/cheer/i], No:[/emote-no/i,/no\b/i,/shake/i], Sit:[/^sit$/i,/sit/i] };
+function buildSkin(root, clips){
+  const mixer = clips.length? new THREE.AnimationMixer(root):null, actions={}, alias={};
+  clips.forEach(c=>actions[c.name]=mixer.clipAction(c));
+  for(const k in ALIAS) alias[k]=(ALIAS[k].map(r=>clips.find(c=>r.test(c.name))).find(Boolean)||{}).name||null;
+  if(!alias.Idle && clips.length) alias.Idle=clips[0].name;
+  if(alias.Idle) actions[alias.Idle].play();
+  return {root,mixer,actions,alias};
+}
+function normalize(model, height){
+  const b=new THREE.Box3().setFromObject(model), sz=b.getSize(new THREE.Vector3());
+  model.scale.multiplyScalar(height/(sz.y||1));
+  b.setFromObject(model); const c=b.getCenter(new THREE.Vector3());
+  model.position.x-=c.x; model.position.z-=c.z; model.position.y-=b.min.y;
+  model.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.frustumCulled=false; } });
+}
+function play(a, name, once=false){
+  const sk=a.skin; if(!sk.mixer){ a.anim=name; return; }
+  const clip = sk.alias[name]||sk.alias.Idle; const next=sk.actions[clip]; if(!next) return;
+  const prev = a.curAction;
+  if(prev===next && !once) return;
+  next.reset(); next.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat); next.clampWhenFinished=once;
+  next.fadeIn(.2).play(); if(prev && prev!==next) prev.fadeOut(.2);
+  a.curAction=next; a.anim=name;
+}
+function badge(a){
+  // tags sit at staggered heights so agents resting side by side don't cover each other
+  const s = makeSprite(()=>{}, 360, 64, .85); s.center.set(.5,0); s.position.y = 2.3+(a.i%3)*.55; s.renderOrder=5; a.g.add(s); a.badge=label(s, 2.2); drawBadge(a);
+}
+function drawBadge(a){
+  const c=a.badge.userData.canvas, g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
+  const st=a.state;
+  g.font='500 30px "IBM Plex Sans Thai"'; const txt=`${a.name}  ${st.g==='z'?'·':st.g} ${st.short}`; const w=Math.min(c.width, g.measureText(txt).width+34);
+  const x=(c.width-w)/2;
+  g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(x,4,w,54,10); g.fill();
+  g.lineWidth=3; g.strokeStyle = st.tone==='bad'?cssHex('--bad'):st.tone==='ok'?cssHex('--ok'):cssHex(D[a.dept].col); g.stroke();
+  g.fillStyle=cssHex('--ink'); g.textBaseline='middle'; g.fillText(txt,x+17,33);
+  a.badge.material.map.needsUpdate=true;
+  a.badge.material.opacity = st.idle ? .7 : 1;
+}
+function setState(a, g, short, long, tone){
+  a.state={g, short, long:long||short, tone, idle: g==='z'}; drawBadge(a); renderTeam();
+}
+async function makeAgent(def, i){
+  const gltf = await load(CHAR+def.model+'.glb');
+  const root = THREE.SkeletonUtils.clone(gltf.scene); normalize(root, 1.9);
+  const g=new THREE.Group(); const holder=new THREE.Group(); holder.add(root); g.add(holder); scene.add(g);
+  const paper=new THREE.Mesh(new THREE.BoxGeometry(.32,.04,.42), new THREE.MeshLambertMaterial({color:toColor('oklch(0.97 0.01 90)')}));
+  paper.position.set(.28,1.0,.25); paper.rotation.x=-.4; paper.visible=false; paper.castShadow=true; g.add(paper);
+  const sk = buildSkin(root, gltf.animations); sk.holder=holder;
+  const a={...def, i, g, paper, skins:{base:sk}, skin:sk, plan:[], act:null, room:'lounge', state:{g:'z',short:'พัก',long:def.dept==='hq'?'ว่าง':'พักที่ห้องนั่งเล่น',idle:true}};
+  a.home = def.dept==='hq' ? S.hqDesk : seatsLounge[i-1];
+  a.room = a.home.room; g.position.copy(a.home.pos); g.rotation.y=a.home.face;
+  badge(a); play(a, def.dept==='hq'?'Idle':'Sit'); agents.push(a); return a;
+}
+const byName = n => agents.find(a=>a.name===n);
+
+// ───────────── movement (waypoints through doors and the atrium) ─────────────
+function route(from, to){
+  if(from===to) return [];
+  const pts=[]; const A=D[from], B=D[to];
+  pts.push(A.doorIn.clone(), A.doorOut.clone());
+  const ax = from==='lounge' ? A.doorOut.x : A.doorOut.x, bx = B.doorOut.x;
+  pts.push(new THREE.Vector3(ax,0,ATRIUM_Z), new THREE.Vector3(bx,0,ATRIUM_Z));
+  pts.push(B.doorOut.clone(), B.doorIn.clone());
+  return pts;
+}
+function go(a, st){ a.plan.push({type:'go', st}); }
+function work(a, st, g, short, long, dur, anim='Work', fx){ go(a, st); a.plan.push({type:'work', g, short, long, dur, anim, fx}); }
+function call(a, fn){ a.plan.push({type:'call', fn}); }
+function wait(a, dur, anim){ a.plan.push({type:'wait', dur, anim}); }
+const WALK = 3.2;
+function begin(a, s){
+  a.act=s; a.t=0;
+  if(s.type==='go'){
+    s.path = [...route(a.room, s.st.room), s.st.pos.clone()];
+    if(a.g.position.y>0 && a.g.position.y<1) a.g.position.y=0;   // step down off a seat
+    let len=0, prev=a.g.position; s.path.forEach(p=>{ len+=p.distanceTo(prev); prev=p; });
+    if(a.room!==s.st.room && len>PORTAL_MIN){
+      const fly = COPTER_SRC && (!DOOR_SRC || Math.random()<.45);
+      if(fly) startFlight(a, s); else if(DOOR_SRC) startPortal(a, s);
+    }
+    play(a,'Walk');
+  } else if(s.type==='work'){
+    a.g.rotation.y = s.st ? s.st.face : a.g.rotation.y;
+    setState(a, s.g, s.short, s.long); play(a, s.anim); if(s.fx) s.fx(a);
+  } else if(s.type==='wait'){ if(s.anim) play(a, s.anim, s.anim==='Yes'||s.anim==='No'||s.anim==='Pick'); }
+  else if(s.type==='call'){ s.fn(a); a.act=null; }
+}
+// ───────────── Anywhere Door: trips longer than PORTAL_MIN metres ─────────────
+const PORTAL_MIN = 16;
+function makeDoor(at, facing){
+  const d=DOOR_SRC.clone(true); d.position.copy(at); d.rotation.y=Math.atan2(facing.x-at.x, facing.z-at.z);
+  // hinge the leaf (leaf, its two panels and the knob) on its left edge
+  const hinge=new THREE.Group(); hinge.position.set(-.44,0,.06); d.add(hinge);
+  const leaf=[]; d.traverse(o=>{ if(o.isMesh && /^(Cube00[234]|Sphere)/.test(o.name)) leaf.push(o); });
+  d.updateMatrixWorld(true); leaf.forEach(o=>hinge.attach(o));
+  d.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.material=o.material.clone(); o.material.transparent=true; } });
+  const glow=new THREE.Mesh(new THREE.PlaneGeometry(.86,1.94), new THREE.MeshBasicMaterial({color:0xfff4d6, transparent:true, opacity:0}));
+  glow.position.set(0,1.06,.035); d.add(glow);
+  d.scale.set(1,.01,1); scene.add(d); return {d, hinge, glow};
+}
+function startPortal(a, s){
+  const first=s.path[0]||s.st.pos, dir=first.clone().sub(a.g.position).setY(0);
+  if(dir.lengthSq()<.01) dir.set(0,0,1); dir.normalize();
+  const D2=D[s.st.room], toward=D2.doorIn.clone().sub(s.st.pos).setY(0); if(toward.lengthSq()<.01) toward.set(0,0,1); toward.normalize();
+  s.portal={phase:'out', t:0, from:a.g.position.clone(),
+    aAt:a.g.position.clone().addScaledVector(dir,1.3), bAt:s.st.pos.clone().addScaledVector(toward,1.4)};
+  s.portal.door=makeDoor(s.portal.aAt, a.g.position);
+  setState(a,'◇','ประตูวิเศษ',`ใช้ประตูไปไหนก็ได้ ไป ${D2.th||'ห้องนั่งเล่น'}`);
+  log(`${nameHTML(a)} ใช้ประตูไปไหนก็ได้ → ${D2.name||'LIVING ROOM'}`);
+}
+const ease=k=>k<0?0:k>1?1:k*k*(3-2*k), seg=(t,a,b)=>ease((t-a)/(b-a));
+function portalTick(a, s, dt){
+  const P=s.portal, door=P.door; P.t+=dt; const t=P.t;
+  door.d.scale.y = .01 + .99*seg(t,0,.35) - .99*seg(t,1.75,2.05);
+  const open = seg(t,.35,.7) - seg(t,1.35,1.7);
+  door.hinge.rotation.y = -open*1.8; door.glow.material.opacity = open*.85;
+  if(P.phase==='out'){
+    const k=seg(t,.7,1.3);
+    a.g.position.lerpVectors(P.from, P.aAt, k); a.g.rotation.y=Math.atan2(P.aAt.x-P.from.x, P.aAt.z-P.from.z);
+    a.g.scale.setScalar(1-k*.98);
+    if(t>=2.1){ scene.remove(door.d); a.room=s.st.room;
+      P.phase='in'; P.t=0; P.door=makeDoor(P.bAt, s.st.pos); a.g.position.copy(P.bAt); a.g.scale.setScalar(.02); }
+  } else {
+    const k=seg(t,.7,1.3);
+    a.g.position.lerpVectors(P.bAt, s.st.pos, k); a.g.rotation.y=Math.atan2(s.st.pos.x-P.bAt.x, s.st.pos.z-P.bAt.z);
+    a.g.scale.setScalar(.02+k*.98);
+    if(k>=1 && a.anim!=='Idle'){ a.g.rotation.y=s.st.face; play(a,'Idle'); }
+    if(t>=2.1){ scene.remove(door.d); a.g.scale.setScalar(1); a.g.position.copy(s.st.pos); a.g.rotation.y=s.st.face; a.act=null; }
+  }
+}
+// ───────────── Bamboo copter: the other way to cross the map ─────────────
+const FLY_H = 4.2, FLY_SPEED = 7, FLY_CLEAR = 1.4;
+// height map of everything an agent could fly into: scenery blocks, room walls, poles and power lines
+let SKYLINE=null;
+const SKY_X0=IX0, SKY_Z0=IZ0, SKY_W=IX1-IX0, SKY_D=IZ1-IZ0;
+function buildSkyline(){
+  SKYLINE=new Float32Array(SKY_W*SKY_D);
+  const put=(x0,x1,z0,z1,h)=>{ for(let x=Math.floor(x0);x<Math.ceil(x1);x++) for(let z=Math.floor(z0);z<Math.ceil(z1);z++){
+    const i=(x-SKY_X0)*SKY_D+(z-SKY_Z0); if(x>=SKY_X0&&x<SKY_X0+SKY_W&&z>=SKY_Z0&&z<SKY_Z0+SKY_D&&h>SKYLINE[i]) SKYLINE[i]=h; } };
+  SCENERY.forEach(b=>put(b.x0,b.x1,b.z0,b.z1,b.y1));
+  walls.forEach(w=>put(w.x,w.x+1,w.z,w.z+1,w.h));
+  POLE_LINES.forEach(({z,xs})=>{ if(xs.length>1) put(xs[0],xs[xs.length-1],z-1,z+1,POLE_H); });
+}
+function cruiseHeight(from, to){
+  if(!SKYLINE) buildSkyline();
+  let top=0; const n=Math.ceil(from.distanceTo(to)/.5);
+  for(let k=0;k<=n;k++){ const t=k/n, x=from.x+(to.x-from.x)*t, z=from.z+(to.z-from.z)*t;
+    for(let dx=-1;dx<=1;dx++) for(let dz=-1;dz<=1;dz++){
+      const gx=Math.floor(x)+dx, gz=Math.floor(z)+dz; if(gx<SKY_X0||gx>=SKY_X0+SKY_W||gz<SKY_Z0||gz>=SKY_Z0+SKY_D) continue;
+      top=Math.max(top, SKYLINE[(gx-SKY_X0)*SKY_D+(gz-SKY_Z0)]); } }
+  return Math.max(FLY_H, top+FLY_CLEAR);
+}
+function startFlight(a, s){
+  const c=COPTER_SRC.clone(true);
+  c.traverse(o=>{ if(o.isMesh && o.name==='Cylinder') o.visible=false; });     // drop the display stand
+  const h=(a.skin.root ? new THREE.Box3().setFromObject(a.skin.root).max.y - a.g.position.y : 1.6);
+  c.position.set(0, h-.12, 0); c.scale.setScalar(1.6/Math.max(.5,a.g.scale.x)); a.g.add(c);
+  const rotor=[]; c.traverse(o=>{ if(o.isMesh && o.name!=='Cylinder') rotor.push(o); });
+  const cruise=cruiseHeight(a.g.position, s.st.pos);
+  s.flight={t:0, phase:'up', from:a.g.position.clone(), to:s.st.pos.clone(), copter:c, h:cruise, climb:.9*Math.sqrt(cruise/FLY_H)};
+  const D2=D[s.st.room];
+  setState(a,'✈','คอปเตอร์',`บินด้วยคอปเตอร์ไม้ไผ่ ไป ${D2.th||'ห้องนั่งเล่น'}`);
+  log(`${nameHTML(a)} บินด้วยคอปเตอร์ไม้ไผ่ → ${D2.name||'LIVING ROOM'}`);
+  play(a,'Idle');
+}
+function flightTick(a, s, dt){
+  const F=s.flight; F.t+=dt; F.copter.rotation.y += dt*30;
+  if(F.phase==='up'){
+    const k=ease(Math.min(1,F.t/F.climb)); a.g.position.y = F.from.y + F.h*k;
+    if(F.t>=F.climb){ F.phase='cruise'; F.t=0; }
+  } else if(F.phase==='cruise'){
+    const d=F.to.clone().sub(a.g.position); d.y=0; const dist=d.length();
+    if(dist<.08){ F.phase='down'; F.t=0; return; }
+    d.normalize(); a.g.position.addScaledVector(d, Math.min(dist, FLY_SPEED*dt));
+    a.g.rotation.y = Math.atan2(d.x,d.z);
+    if(!REDUCED) a.g.position.y = F.h + Math.sin(performance.now()/260)*.12;
+  } else {
+    const k=ease(Math.min(1,F.t/F.climb)); a.g.position.y = F.h*(1-k);
+    if(F.t>=F.climb){ a.g.remove(F.copter); a.g.position.copy(F.to); a.room=s.st.room; a.g.rotation.y=s.st.face; play(a,'Idle'); a.act=null; }
+  }
+}
+function tick(a, dt){
+  if(!a.act){ if(a.plan.length) begin(a, a.plan.shift()); if(!a.act) return; }
+  const s=a.act;
+  if(s.type==='go' && s.portal){ portalTick(a, s, dt); return; }
+  if(s.type==='go' && s.flight){ flightTick(a, s, dt); return; }
+  if(s.type==='go'){
+    const p=s.path[0];
+    const d=p.clone().sub(a.g.position); d.y=0; const dist=d.length();
+    if(dist<.05){ s.path.shift(); if(!s.path.length){ a.room=s.st.room; a.g.position.y=s.st.pos.y; a.g.rotation.y=s.st.face; play(a,'Idle'); a.act=null; } return; }
+    d.normalize(); a.g.position.addScaledVector(d, Math.min(dist, WALK*dt));
+    const want=Math.atan2(d.x,d.z); let diff=want-a.g.rotation.y; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
+    a.g.rotation.y += REDUCED ? diff : diff*Math.min(1,dt*12);
+    if(!a.skin.mixer && !REDUCED) a.skin.holder.position.y=Math.abs(Math.sin(performance.now()/120))*.12;
+  } else if(s.type==='work' || s.type==='wait'){
+    a.t+=dt; if(a.t>=s.dur) a.act=null;
+  }
+}
+// the work verb's station should be set as "st" for facing
+function workAt(a, st, g, short, long, dur, anim, fx){ go(a, st); a.plan.push({type:'work', st, g, short, long, dur, anim:anim||'Work', fx}); }
+
+// ───────────── station effects (quiet, state-bearing) ─────────────
+const glows=[];
+function pulse(obj, color){ obj.traverse(o=>{ if(o.isMesh && o.material && o.material.emissive){ o.material=o.material.clone(); glows.push({m:o.material, c:new THREE.Color(color), t:1}); } }); }
+const fx = {
+  screen: list => a => { const sc=list[Math.floor(Math.random()*list.length)]; pulse(sc, D[a.dept].color); },
+  note: a => {
+    const P=D.plan, n=P.notes.length; if(n>=12){ P.notes.forEach(o=>scene.remove(o)); P.notes.length=0; }
+    const k=P.notes.length, cols=['oklch(0.9 0.09 95)','oklch(0.88 0.06 350)','oklch(0.88 0.07 150)','oklch(0.87 0.05 240)'];
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.04), new THREE.MeshLambertMaterial({color:toColor(cols[k%4])}));
+    m.position.set(P.wall.position.x-2.3+(k%6)*.92, P.wall.position.y+.55-Math.floor(k/6)*.95, P.wall.position.z+.1);
+    m.rotation.z=(rnd(k,3)-.5)*.12; scene.add(m); P.notes.push(m);
+  },
+};
+
+// ───────────── task board (HQ) ─────────────
+function drawBoard(feat){
+  const g=boardCanvas.getContext('2d'), W=640, H=360;
+  g.fillStyle=cssHex('--paper'); g.fillRect(0,0,W,H);
+  g.fillStyle=cssHex('--ink'); g.font='24px Silkscreen'; g.fillText('TASK', 28, 48);
+  g.font='600 30px "IBM Plex Sans Thai"'; const nm=feat?feat.name:'รองาน'; g.fillText(nm.length>24?nm.slice(0,23)+'…':nm, 120, 50);
+  g.fillStyle=cssHex('--rule'); g.fillRect(28,70,W-56,2);
+  (feat?feat.todo.slice(-5):[]).forEach((t,i)=>{
+    const y=112+i*48;
+    const mark = t.state==='done'?'✓':t.state==='doing'?'▸':t.state==='fail'?'✕':'○';
+    g.fillStyle = t.state==='done'?cssHex('--ok'):t.state==='fail'?cssHex('--bad'):t.state==='doing'?cssHex('--ink'):cssHex('--ink-3');
+    g.font='bold 30px "IBM Plex Mono"'; g.fillText(mark, 36, y);
+    g.font=(t.state==='doing'?'600 ':'400 ')+'26px "IBM Plex Sans Thai"'; g.fillText(t.label.length>22?t.label.slice(0,21)+'…':t.label, 80, y);
+    g.font='20px Silkscreen'; g.fillStyle=cssHex(D[t.dept].col); g.fillText(D[t.dept].name, 420, y);
+  });
+  boardTex.needsUpdate=true;
+}
+
+// ───────────── UI ─────────────
+const fmt = d => d.toTimeString().slice(0,5);
+const nameHTML = a => `<b>${a.name}</b>`;
+function log(html){
+  const li=document.createElement('li'); li.innerHTML=`<time>${fmt(new Date())}</time><div>${html}</div>`;
+  $('log').prepend(li); while($('log').children.length>80) $('log').lastChild.remove();
+}
+let selected=null;
+function renderTeam(){
+  $('team').innerHTML = agents.map(a=>{
+    const st=a.state;
+    return `<li data-n="${a.name}" class="${selected===a?'sel':''}" title="${a.role}">
+      <div class="av" style="background:${cssHex(D[a.dept].col)}">${D[a.dept].glyph}</div>
+      <div><div class="who"><b>${a.name}</b><span>${a.role}${a.skins.custom?' · โมเดลของคุณ':''}</span></div>
+      <div class="doing"><span class="g">${st.g==='z'?'–':st.g}</span><span class="t">${st.long}</span></div></div></li>`;
+  }).join('');
+  [...$('team').children].forEach(li=>li.onclick=()=>{ const a=byName(li.dataset.n); selected = selected===a?null:a; renderTeam(); });
+}
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SHOW_STEPS = 6;
+function renderSteps(feat){
+  $('featName').textContent = feat ? feat.name : 'รองาน';
+  if(!feat){ $('steps').innerHTML=''; return; }
+  const from=Math.max(0, feat.todo.length-SHOW_STEPS);
+  $('steps').innerHTML = (from?`<span class="more">+${from}</span><span class="sep">›</span>`:'') + feat.todo.slice(from).map((t,i)=>{
+    const g = t.state==='done'?'✓':t.state==='doing'?'▸':t.state==='fail'?'✕':'○';
+    const who = t.who && t.who!=='main' ? `<span class="who">${esc(t.who)}</span>` : '';
+    return `${i?'<span class="sep">›</span>':''}<li class="${t.state}" title="${esc(t.label)}"><span class="g">${g}</span>${esc(t.title||D[t.dept].th)}${who}</li>`; }).join('');
+}
+
+// ───────────── orchestration ─────────────
+const FEATURES = [
+  {name:'ระบบ login', files:['src/auth/session.ts','src/routes/login.tsx','src/api/user.ts']},
+  {name:'ปุ่ม export CSV', files:['src/table/export.ts','src/table/Toolbar.tsx','src/lib/csv.ts']},
+  {name:'โหมดมืด', files:['src/theme/tokens.css','src/theme/useTheme.ts','src/App.tsx']},
+  {name:'แจ้งเตือนอีเมล', files:['src/notify/mailer.ts','src/notify/templates.ts','src/jobs/queue.ts']},
+];
+let fi=0, feat=null;
+const STAGES = [
+  {dept:'res', agent:'Explore', label:'สืบค้นโค้ดที่เกี่ยวข้อง', job:(a,f)=>{
+      workAt(a,S.resShelfA,'⌕','Grep',`Grep "${f.name}" ใน src/`,1.8,'Work',a=>{ useGadget(a,'grep'); radar(a); });
+      workAt(a,S.resShelfB,'⌕','Glob','Glob src/**/*.ts',1.4);
+      f.files.forEach((p,i)=>workAt(a,S.resDesk,'▤','Read',`Read <code>${p}</code>`,1.1,'Work',a=>{ fileTouch(p,'read',a); if(!i) useGadget(a,'read'); })); },
+    report:f=>`เจอ ${f.files.length} ไฟล์ที่ต้องแก้`},
+  {dept:'plan', agent:'Plan', label:'วางแผนการแก้', job:(a,f)=>{
+      workAt(a,S.planTable,'…','คิด','อ่านผลสืบค้นแล้ววางแผน',1.6,'Idle',a=>useGadget(a,'plan'));
+      ['แยก logic','แก้ UI','เพิ่มเทสต์'].forEach((s,i)=>workAt(a,S.planBoard,'▦',`ขั้น ${i+1}`,`เขียนแผนขั้นที่ ${i+1}: ${s}`,1.2,'Work',fx.note)); },
+    report:()=>'แผน 3 ขั้นพร้อม'},
+  {dept:'eng', agent:'general', label:'เขียนโค้ด', job:(a,f)=>{
+      [S.engA,S.engB,S.engC].forEach((st,i)=>workAt(a,st,'✎',i===2?'Write':'Edit',`${i===2?'Write':'Edit'} <code>${f.files[i]}</code>`,1.8,'Work',a=>{
+        fx.screen(D.eng.screens)(a); fileTouch(f.files[i],'write',a);
+        if(i===0) useGadget(a, f.fixing?'fix':'edit'); })); },
+    report:f=>f.fixing?'แก้เทสต์ที่พังแล้ว':'แก้ 3 ไฟล์เรียบร้อย'},
+  {dept:'qa', agent:'tester', label:'รันเทสต์', job:(a,f)=>{
+      workAt(a,S.qaBench,'▶','test','Bash <code>npm test</code>',2,'Work',a=>{ setLamp(null); useGadget(a,'test'); });
+      workAt(a,S.qaBench2,'▶','e2e','Bash <code>npm run e2e</code>',1.6);
+      workAt(a,S.qaTv,'▤','ผลเทสต์','อ่านผลเทสต์',1,'Idle',a=>{ setLamp(f.pass?'pass':'fail'); if(!f.pass){ notes(a); log(`${nameHTML(a)} ร้องเพลงประท้วง ♪ (เทสต์ไม่ผ่าน)`); } }); },
+    report:f=>f.pass?'ผ่าน 24/24':'ไม่ผ่าน 2 เคส'},
+  {dept:'rev', agent:'reviewer', label:'review โค้ด', job:(a,f)=>{
+      workAt(a,S.revShelf,'▤','diff','เปิด diff',1.2,'Pick');
+      workAt(a,S.revDesk,'✓','review','ตรวจ diff ทีละไฟล์',2.4,'Work',a=>useGadget(a,'review'));
+      call(a,()=>score('100','#e0221a')); },
+    report:()=>'อนุมัติ พร้อม 1 ข้อเสนอแนะ'},
+];
+function newFeature(){
+  if(LIVE.on) return;
+  const base=FEATURES[fi++%FEATURES.length];
+  filesReset('demo-project');
+  feat={...base, stage:0, pass:false, fixing:false, todo:STAGES.map(s=>({label:s.label, dept:s.dept, state:'todo'}))};
+  drawBoard(feat); renderSteps(feat);
+  log(`<span class="k">USER</span> ขอ "${feat.name}"`);
+  const m=byName('main');
+  workAt(m,S.hqBoard,'◆','แตกงาน',`แตก "${feat.name}" เป็น ${STAGES.length} ขั้น`,2,'Work',a=>useGadget(a,'split'));
+  call(m,dispatch);
+}
+function dispatch(){
+  if(LIVE.on) return;
+  const st=STAGES[feat.stage], m=byName('main'), b=byName(st.agent);
+  feat.todo[feat.stage].state='doing'; drawBoard(feat); renderSteps(feat);
+  if(st.dept==='qa') feat.pass = feat.fixing || Math.random()>.35;
+  go(m,S.hqDesk); call(m,()=>{ setState(m,'…','รอ',`รอ ${b.name} มารับงาน`); play(m,'Idle'); });
+  // b walks over to HQ to collect the brief
+  setState(b,'→','ไป HQ',`เดินไปรับงานที่ HQ`);
+  go(b,S.hqHand);
+  call(b,()=>{
+    play(m,'Work',true); setState(m,'◆','สั่งงาน',`สั่ง ${b.name}: ${st.label}`); if(Math.random()<.5) useGadget(m,'handoff');
+    log(`${nameHTML(m)} → ${nameHTML(b)} · ${st.label}`);
+  });
+  wait(b,.9,'Pick');
+  call(b,()=>{ b.paper.visible=true; setState(b,'▤','รับงาน',st.label); setState(m,'…','รอ',`รอผลจาก ${b.name}`); });
+  call(b,()=>{ b.paper.visible=false; st.job(b,feat); go(b,S.hqHand); call(b,()=>handBack(st,b)); });
+}
+function handBack(st,b){
+  const m=byName('main'), msg=st.report(feat), bad = st.dept==='qa' && !feat.pass;
+  b.paper.visible=true; setState(b, bad?'✕':'✓', bad?'ไม่ผ่าน':'เสร็จ', msg, bad?'bad':'ok');
+  play(m,'Work',true);
+  log(`${nameHTML(b)} → ${nameHTML(m)} · ${bad?'<span class="k" style="color:var(--bad)">FAIL</span>':'<span class="k" style="color:var(--ok)">DONE</span>'} ${msg}`);
+  wait(b,.9, bad?'No':'Yes');
+  call(b,()=>{ b.paper.visible=false; setState(b,'z','พัก','พักที่ห้องนั่งเล่น'); go(b,b.home); call(b,()=>play(b,'Sit')); });
+  if(bad){
+    feat.todo[3].state='fail'; feat.todo[2].state='todo'; feat.fixing=true; feat.stage=2; drawBoard(feat); renderSteps(feat);
+    m.plan.push({type:'wait',dur:.8,anim:'No'}); call(m,dispatch); return;
+  }
+  feat.todo[feat.stage].state='done'; drawBoard(feat); renderSteps(feat); feat.stage++;
+  if(feat.stage<STAGES.length){ wait(m,.6); call(m,dispatch); return; }
+  workAt(m,S.hqBoard,'✓','ส่งงาน',`ส่ง "${feat.name}" ให้ user`,1.6,'Yes',a=>useGadget(a,'ship'));
+  call(m,()=>{ log(`<span class="k" style="color:var(--ok)">SHIPPED</span> "${feat.name}"${feat.fixing?' · แก้ 1 รอบ':''}`); setState(m,'z','ว่าง','รองานถัดไป'); setLamp(null); });
+  go(m,S.hqDesk); wait(m,3); call(m,newFeature);
+}
+
+
+
+// ───────────── FILES: the files the team touches in the current task ─────────────
+// Reads and searches mark a file purple (⌕), edits and writes orange (✎); the little squares are the agents
+// that touched it, and a file shimmers for a moment right after it is touched.
+const FILES = {map:new Map(), root:'', dirty:false};
+function filesReset(root){ FILES.map.clear(); FILES.root=root||''; FILES.dirty=true; }
+function relPath(p){
+  let r=String(p||''); const root=FILES.root;
+  if(root && r.startsWith(root+'/')) r=r.slice(root.length+1);
+  else if(r.startsWith('/')) r=r.split('/').slice(-3).join('/');   // outside the project: keep the tail
+  return r.replace(/^\.\//,'');
+}
+function fileTouch(path, kind, a){
+  if(!path || /[*?{]/.test(path)) return;           // a glob pattern, not a file
+  const rel=relPath(path); if(!rel) return;
+  const f=FILES.map.get(rel)||{rel, kind:'read', who:new Set(), t:0};
+  if(kind==='write') f.kind='write'; else if(f.kind!=='write') f.kind='read';
+  if(a) f.who.add(a.name); f.t=performance.now(); FILES.map.delete(rel); FILES.map.set(rel,f);
+  if(FILES.map.size>60) FILES.map.delete(FILES.map.keys().next().value);
+  FILES.dirty=true;
+}
+function renderFiles(){
+  const ul=$('fileTree'), now=performance.now();
+  $('filesRoot').textContent = FILES.root ? FILES.root.split('/').slice(-2).join('/') : '';
+  $('filesRoot').title = FILES.root;
+  if(!FILES.map.size){ ul.innerHTML='<li class="empty">ยังไม่มีไฟล์ในงานนี้</li>'; return; }
+  // build a folder tree from the touched paths
+  const root={dirs:new Map(), files:[]};
+  FILES.map.forEach(f=>{ const parts=f.rel.split('/'); let n=root;
+    parts.slice(0,-1).forEach(d=>{ if(!n.dirs.has(d)) n.dirs.set(d,{dirs:new Map(),files:[]}); n=n.dirs.get(d); });
+    n.files.push({...f, name:parts[parts.length-1]}); });
+  const rows=[];
+  const walk=(n,depth)=>{
+    [...n.dirs.keys()].sort().forEach(k=>{ let d=n.dirs.get(k), name=k;
+      while(d.dirs.size===1 && !d.files.length){ const [k2,d2]=[...d.dirs][0]; name+='/'+k2; d=d2; }   // fold single-child folders
+      rows.push(`<li class="dir" style="padding-left:${6+depth*12}px"><span class="g">▾</span><span class="n">${esc(name)}/</span><span></span></li>`);
+      walk(d,depth+1); });
+    n.files.sort((x,y)=>x.name.localeCompare(y.name)).forEach(f=>{
+      const hot = now-f.t < 2600 ? ' hot' : '';
+      const who=[...f.who].map(nm=>{ const a=byName(nm); return a?`<i title="${esc(nm)}" style="background:${cssHex(D[a.dept].col)}"></i>`:''; }).join('');
+      rows.push(`<li class="${f.kind}${hot}" style="padding-left:${6+depth*12}px" title="${esc(f.rel)}"><span class="g">${f.kind==='write'?'✎':'⌕'}</span><span class="n">${esc(f.name)}</span><span class="who">${who}</span></li>`); });
+  };
+  walk(root,0); ul.innerHTML=rows.join('');
+}
+$('filesToggle').onclick=e=>{ const el=$('files'), c=el.classList.toggle('collapsed'); e.target.textContent=c?'+':'–'; e.target.setAttribute('aria-expanded',!c); };
+setInterval(()=>{ const hot=[...FILES.map.values()].some(f=>performance.now()-f.t<2800); if(FILES.dirty||hot){ FILES.dirty=false; renderFiles(); } }, 400);
+
+// ───────────── LIVE: follow a real Claude Code session through its hooks ─────────────
+// tools/office-hook.py (wired into .claude/settings.json) appends one line per hook event to
+// live/events.jsonl. When that file exists the office switches from the scripted demo to LIVE:
+// the step bar is built from what actually happens — main's own phases (search, code, test…) and every
+// subagent it dispatches, in parallel when they run in parallel — and each subagent's tool calls move
+// its character to the matching room.
+const LIVE = {on:false, lastTs:0, session:null, lastAt:0, stopped:false, bound:{}, pending:[], busy:{}, lastPoll:0};
+const FEED = 'live/events.jsonl';
+// which room a tool call belongs in
+function deptForTool(name, input){
+  const n=name||'', cmd=(input&&input.command)||'';
+  if(/^(Read|Grep|Glob|LS|WebFetch|WebSearch|NotebookRead)$/.test(n) || /^mcp__.*(search|read|fetch|get|list|query)/i.test(n)) return 'res';
+  if(/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(n)) return 'eng';
+  if(/^(TodoWrite|TaskCreate|TaskUpdate|ExitPlanMode|EnterPlanMode)$/.test(n)) return 'plan';
+  if(n==='Bash' && /\b(test|jest|vitest|pytest|mocha|e2e|playwright|cypress|tsc|lint|eslint|check)\b/i.test(cmd)) return 'qa';
+  if(n==='Bash' && /\bgit (diff|log|show|blame)\b/.test(cmd)) return 'rev';
+  return null;   // anything else: main stays at HQ, a subagent keeps its current room
+}
+const TOOL_GLYPH = {res:'⌕', eng:'✎', plan:'▦', qa:'▶', rev:'✓', hq:'◆'};
+const GADGET_FOR = {res:'read', eng:'edit', plan:'plan', qa:'test', rev:'review'};
+// which character plays a subagent type
+function castFor(type){
+  const t=(type||'').toLowerCase();
+  const want = /explore|search|research/.test(t)?'Explore' : /plan|architect/.test(t)?'Plan'
+             : /test|qa/.test(t)?'tester' : /review|security|audit/.test(t)?'reviewer' : 'general';
+  const free = n => !LIVE.busy[n];
+  if(free(want)) return byName(want);
+  const alt=['general','Explore','Plan','tester','reviewer'].find(free);
+  return byName(alt||want);
+}
+const homeDeptOf = type => { const a=castFor(type); return a ? a.dept : 'eng'; };
+const toolLabel = n => String(n||'').replace(/^mcp__[^_]+(?:_[^_]+)*?__/, '');   // mcp__server__tool → tool
+function toolText(name, input){
+  name=toolLabel(name);
+  const i=input||{}, f=i.file_path||i.path||i.notebook_path, short=x=>esc(String(x).split('/').slice(-2).join('/'));
+  if(f) return `${esc(name)} <code>${short(f)}</code>`;
+  if(i.pattern) return `${esc(name)} "${esc(i.pattern)}"`;
+  if(i.command) return `${esc(name)} <code>${esc(i.command.slice(0,60))}</code>`;
+  if(i.url||i.query) return `${esc(name)} ${esc(i.query||i.url)}`;
+  return esc(name||'…');
+}
+const LIVE_STATION = { res:['resShelfA','resShelfB','resDesk'], eng:['engA','engB','engC'], plan:['planBoard','planTable'],
+                       qa:['qaBench','qaBench2','qaTv'], rev:['revDesk','revShelf'], hq:['hqHand','hqBoard'] };
+function liveStation(a, dept){ const L=LIVE_STATION[dept]; return S[L[(a.i + (a.liveHop=(a.liveHop||0)+1)) % L.length]]; }
+// put an agent to work in a room; if it is already working there just update what it is doing
+function liveDo(a, dept, g, short, long){
+  const cur=a.act;
+  if(a.liveDept===dept && a.room===dept && cur && cur.type==='work' && !a.plan.length){ setState(a,g,short,long); return; }
+  const mid = cur && cur.type==='go' && (cur.flight||cur.portal);
+  a.plan=[]; if(!mid) a.act=null;
+  const st = a.name==='main' && dept==='hq' ? S.hqDesk : liveStation(a, dept);
+  const arriving = a.liveDept!==dept;
+  a.liveDept=dept;
+  go(a, st);
+  a.plan.push({type:'work', st, g, short, long, dur:1e9, anim:'Work', fx: arriving && GADGET_FOR[dept] ? (x=>useGadget(x, GADGET_FOR[dept])) : null});
+}
+function liveRest(a, doneMsg, ok=true){
+  const mid = a.act && a.act.type==='go' && (a.act.flight||a.act.portal);
+  a.plan=[]; if(!mid) a.act=null; a.liveDept=null;
+  if(a.name==='main'){ go(a,S.hqDesk); call(a,()=>{ setState(a,'z','ว่าง','รองานถัดไป'); play(a,'Idle'); }); return; }
+  go(a,S.hqHand);
+  call(a,()=>{ a.paper.visible=true; setState(a, ok?'✓':'✕', ok?'เสร็จ':'ไม่สำเร็จ', doneMsg||'ส่งงานคืน main', ok?'ok':'bad'); });
+  wait(a,.9, ok?'Yes':'No');
+  call(a,()=>{ a.paper.visible=false; setState(a,'z','พัก','พักที่ห้องนั่งเล่น'); go(a,a.home); call(a,()=>play(a,'Sit')); });
+}
+// the step bar: main's phases and each subagent are steps; a step closes when the next phase starts
+function liveStep(key, dept, title, label, who){
+  if(!feat) return null;
+  // main's phase stays the same step while it keeps working in the same room; a new room starts a new step
+  let t=feat.todo.find(x=>x.key===key && x.state==='doing' && (key!=='main' || x.dept===dept));
+  if(t){ t.label=label||t.label; return t; }
+  if(key==='main'){ feat.todo.forEach(x=>{ if(x.key==='main' && x.state==='doing') x.state='done'; }); }
+  t={key, dept, title, label:label||title, who, state:'doing'}; feat.todo.push(t);
+  drawBoard(feat); renderSteps(feat); return t;
+}
+function liveClose(key, state='done'){
+  if(!feat) return; let hit=false;
+  feat.todo.forEach(x=>{ if(x.key===key && x.state==='doing'){ x.state=state; hit=true; } });
+  if(hit){ drawBoard(feat); renderSteps(feat); }
+}
+function setMode(on){
+  LIVE.on=on; const el=$('mode'); el.textContent=on?'LIVE':'DEMO'; el.classList.toggle('live',on);
+}
+function goLive(){
+  setMode(true);
+  // stop the scripted demo where it is and send everyone home
+  agents.forEach(a=>{ a.paper.visible=false; a.liveDept=null;
+    const mid = a.act && a.act.type==='go' && (a.act.flight||a.act.portal); a.plan=[]; if(!mid) a.act=null;
+    const atHome = a.room===a.home.room && a.g.position.distanceTo(a.home.pos)<.3;
+    setState(a,'z', a.name==='main'?'ว่าง':'พัก', a.name==='main'?'รองานถัดไป':'พักที่ห้องนั่งเล่น');
+    if(!atHome){ go(a,a.home); call(a,()=>play(a, a.name==='main'?'Idle':'Sit')); } });
+  feat=null; drawBoard(null); renderSteps(null); setLamp(null); filesReset('');
+  log('<span class="k">LIVE</span> ต่อกับ Claude Code แล้ว · รอคำสั่งจาก user');
+}
+function onEvent(e){
+  const name=e.hook_event_name, m=byName('main');
+  // subagent reports and task notifications also arrive as prompts; they are not the user asking for something new
+  if(name==='UserPromptSubmit' && /^\s*<(agent-message|task-notification|system-reminder|local-command|command-)/.test(e.prompt||'')) return;
+  if(name==='UserPromptSubmit'){
+    LIVE.session=e.session_id; LIVE.lastAt=e.ts; LIVE.stopped=false; filesReset(e.cwd); LIVE.bound={}; LIVE.pending=[]; LIVE.busy={};
+    const text=(e.prompt||'คำสั่งใหม่').trim();
+    feat={name: text.length>40?text.slice(0,39)+'…':text, todo:[], live:true};
+    drawBoard(feat); renderSteps(feat); setLamp(null);
+    log(`<span class="k">USER</span> ${esc(feat.name)}`);
+    liveDo(m,'hq','◆','รับคำสั่ง',`อ่านคำสั่ง: ${esc(feat.name)}`);
+    return;
+  }
+  // follow the session that spoke last; switch to another one once it has finished or gone quiet for a minute
+  if(LIVE.session && e.session_id && e.session_id!==LIVE.session){
+    if(!(LIVE.stopped || e.ts-LIVE.lastAt>60)) return;
+    LIVE.session=e.session_id; LIVE.bound={}; LIVE.pending=[]; LIVE.busy={}; feat=null;
+  }
+  if(!LIVE.session) LIVE.session=e.session_id;
+  if(e.cwd && !FILES.root) FILES.root=e.cwd;
+  LIVE.lastAt=e.ts; LIVE.stopped=false;
+  if(!feat){ feat={name:'งานต่อเนื่อง', todo:[], live:true}; drawBoard(feat); renderSteps(feat); }
+  const tool=e.tool_name, input=e.input||{};
+  // a subagent being dispatched by main
+  if(name==='PreToolUse' && (tool==='Agent'||tool==='Task') && !e.agent_id){
+    const type=input.subagent_type||'general-purpose', a=castFor(type);
+    LIVE.busy[a.name]=true; a.liveStarted=false; LIVE.pending.push({type, a, desc:input.description||type, use:e.tool_use_id});
+    const key='sub:'+(e.tool_use_id||a.name);
+    a.liveKey=key; a.liveUse=e.tool_use_id;
+    const custom = !/^(general-purpose|Explore|Plan)$/.test(type);
+    const stp=liveStep(key, a.dept, custom?type:D[a.dept].th, input.description||type, a.name); if(stp) stp.custom=custom;
+    liveDo(m,'hq','◆','สั่งงาน',`สั่ง ${esc(a.name)}: ${esc(input.description||type)}`); useGadget(m,'handoff');
+    log(`${nameHTML(m)} → ${nameHTML(a)} · ${esc(input.description||type)}`);
+    setState(a,'▤','รับงาน',esc(input.description||type));
+    liveDo(a, a.dept, '▤', 'รับงาน', esc(input.description||type));
+    return;
+  }
+  if(name==='SubagentStart' && e.agent_id){
+    const i=LIVE.pending.findIndex(p=>p.type===e.agent_type); const p=LIVE.pending.splice(i<0?0:i,1)[0];
+    if(p){ LIVE.bound[e.agent_id]=p.a; p.a.liveStarted=true; }
+    return;
+  }
+  // tool calls: inside a subagent move that character, otherwise they are main's own work
+  if(name==='PreToolUse' || name==='PostToolUseFailure'){
+    const dept=deptForTool(tool,input), txt=toolText(tool,input), fail=name==='PostToolUseFailure';
+    if(name==='PreToolUse'){ const fp=input.file_path||input.notebook_path;   // a search path is a folder, not a file
+      if(fp) fileTouch(fp, /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(tool)?'write':'read', e.agent_id?(LIVE.bound[e.agent_id]||castFor(e.agent_type)):m); }
+    if(e.agent_id){
+      const a=LIVE.bound[e.agent_id] || castFor(e.agent_type); LIVE.bound[e.agent_id]=a;
+      if(tool==='SubagentHandback'){ setState(a,'▤','สรุปผล','สรุปผลส่งคืน main'); return; }
+      const d=dept||a.liveDept||a.dept;
+      // the step is named after the first kind of work the subagent actually does, not after its character
+      const st=feat && feat.todo.find(x=>x.key===a.liveKey);
+      if(st && dept && !st.named && !fail){ st.named=true; if(st.dept!==dept){ st.dept=dept; if(!st.custom) st.title=D[dept].th; drawBoard(feat); renderSteps(feat); } }
+      if(fail){ setState(a,'✕','พลาด',txt,'bad'); if(d==='qa') setLamp('fail'); return; }
+      liveDo(a, d, TOOL_GLYPH[d]||'›', toolLabel(tool), txt);
+      if(d==='qa') setLamp(null);
+      return;
+    }
+    if(fail){ setState(m,'✕','พลาด',txt,'bad'); if(dept==='qa'){ setLamp('fail'); liveClose('main','fail'); } return; }
+    if(tool==='Agent'||tool==='Task') return;
+    const d=dept||'hq';
+    if(d!=='hq') liveStep('main', d, D[d].th, txt.replace(/<[^>]+>/g,''), 'main');
+    liveDo(m, d, TOOL_GLYPH[d], toolLabel(tool), txt);
+    return;
+  }
+  if(name==='PostToolUse' && !e.agent_id && (tool==='Agent'||tool==='Task')){
+    // the subagent's result came back (SubagentStop may have done this already)
+    // a background subagent returns here as soon as it is launched; once it has started, only SubagentStop ends it
+    const a=agents.find(x=>x.liveUse===e.tool_use_id); if(a && LIVE.busy[a.name] && !a.liveStarted) finishSub(a);
+    return;
+  }
+  if(name==='PostToolUse' && deptForTool(tool,input)==='qa'){ setLamp('pass'); return; }
+  if(name==='SubagentStop' && e.agent_id){
+    const a=LIVE.bound[e.agent_id]; if(a && LIVE.busy[a.name]) finishSub(a);
+    delete LIVE.bound[e.agent_id];
+    return;
+  }
+  if(name==='Stop' && !e.agent_id){
+    LIVE.stopped=true;
+    agents.filter(a=>LIVE.busy[a.name]).forEach(a=>finishSub(a));
+    feat.todo.forEach(x=>{ if(x.state==='doing') x.state='done'; });
+    liveStep('reply','hq','ตอบ user','ตอบ user','main'); liveClose('reply');
+    drawBoard(feat); renderSteps(feat);
+    log(`<span class="k" style="color:var(--ok)">DONE</span> ${esc(feat.name)}`);
+    m.plan=[]; m.act=null; m.liveDept=null;
+    workAt(m,S.hqBoard,'✓','ตอบ user','ส่งคำตอบให้ user',1.4,'Yes',a=>useGadget(a,'ship'));
+    call(m,()=>{ setState(m,'z','ว่าง','รองานถัดไป'); }); go(m,S.hqDesk);
+  }
+}
+function finishSub(a){
+  LIVE.busy[a.name]=false; liveClose(a.liveKey);
+  log(`${nameHTML(a)} → ${nameHTML(byName('main'))} · <span class="k" style="color:var(--ok)">DONE</span>`);
+  liveRest(a,'ส่งผลคืน main');
+  const m=byName('main'); if(!agents.some(x=>LIVE.busy[x.name])) liveDo(m,'hq','◆','รวมผล','รวมผลจากทีม');
+}
+// poll the feed; on first contact skip history so an old session doesn't replay
+async function pollFeed(){
+  let text=null;
+  try{ const r=await fetch(FEED,{cache:'no-store'}); if(r.ok) text=await r.text(); }catch(e){}
+  if(text!==null){
+    const evs=text.split('\n').filter(Boolean).map(l=>{ try{ return JSON.parse(l); }catch(e){ return null; } }).filter(Boolean);
+    if(!LIVE.on){ LIVE.lastTs = evs.length ? evs[evs.length-1].ts : 0; goLive(); }
+    else evs.forEach(e=>{ if(e.ts>LIVE.lastTs){ LIVE.lastTs=e.ts; try{ onEvent(e); }catch(err){ console.error(err); } } });
+  }
+  setTimeout(pollFeed, LIVE.on ? 700 : 4000);
+}
+
+// ───────────── Doraemon gadgets: each action pulls something out of the pocket ─────────────
+const fxs=[]; let idleT=20;   // per-frame effects: fn(dt) → keep?
+function gadget(a, emoji, name, why, model){
+  if(model) (ACTIONS[model] ? ACTIONS[model](a, model) : showGadget(a, model));
+  const txt=`${emoji} ${name}`;
+  const s=makeSprite((g,w,h)=>{ g.fillStyle='#fff7fb'; g.beginPath(); g.roundRect(3,3,w-6,h-6,22); g.fill();
+    g.lineWidth=5; g.strokeStyle=cssHex('--hq'); g.stroke(); g.fillStyle=cssHex('--ink'); g.font='600 34px "IBM Plex Sans Thai"';
+    g.textBaseline='middle'; g.fillText(txt,22,h/2+1); }, 34*txt.length*.62+60, 64, .8);
+  s.renderOrder=4; scene.add(s);
+  const base=a.g.position.clone().add(new THREE.Vector3(0,3.3,0)); let t=0;
+  fxs.push(dt=>{ t+=dt; s.position.copy(base); if(!REDUCED) s.position.y+=Math.min(t,1)*.5;
+    s.material.opacity = t<.2 ? t/.2 : t>2 ? Math.max(0,1-(t-2)/.5) : 1;
+    if(t>2.5){ scene.remove(s); return false; } return true; });
+  const url='https://doraemon.fandom.com/th/wiki/'+encodeURIComponent(name.replace(/ /g,'_'));
+  log(`${nameHTML(a)} หยิบ<a href="${url}" target="_blank" rel="noopener"><b>${name}</b></a> ${emoji}${why?` · ${why}`:''}`);
+}
+// names follow the Thai Doraemon wiki (หมวดหมู่:ของวิเศษ)
+const GADGETS = {
+  split:  [['🔦','ไฟฉายย่อส่วน','ย่องานใหญ่ให้เป็นชิ้นเล็ก','small-light'],['🏙️','ดิโอรามาเซ็ท','จำลองงานทั้งหมดไว้บนโต๊ะ','diorama-set']],
+  handoff:[['👜','กระเป๋าส่งมาให้','ส่งงานถึงมือ','delivery-bag'],['💌','บัตรโทรจิตมิตรภาพ','ส่งงานด้วยใจถึงใจ','telepathy-card']],
+  grep:   [['🪄','ลวดขุดตรงนี้ซิ','ชี้ว่าโค้ดฝังอยู่ตรงไหน','dowsing-wire'],['📖','สารานุกรมครอบจักรวาล','ค้นทั้งโปรเจกต์','encyclopedia']],
+  read:   [['🍞','ขนมปังช่วยจำ','จำโค้ดที่อ่าน','memory-bread'],['🍮','วุ้นแปลภาษา','อ่านภาษาโปรแกรมออก','translation-konjac']],
+  plan:   [['📺','ทีวีกาลเวลา','ดูอนาคตก่อนวางแผน','time-tv'],['📓','สมุดบันทึกเป็นจริง','เขียนแผนแล้วเป็นจริง','wish-diary']],
+  edit:   [['✏️','ดินสอคอมพิวเตอร์','เขียนโค้ดให้เอง','computer-pencil'],['🤖','หุ่นก๊อปปี้','ก๊อปโค้ดแบบเดิมมาใช้','copy-robot']],
+  fix:    [['🧣','ผ้าคลุมกาลเวลา','ย้อนโค้ดที่พังให้กลับมาดี','time-cloth'],['🔨','ค้อนเรียกความจำ','นึกออกว่าพังเพราะอะไร','memory-hammer']],
+  test:   [['💨','ปืนใหญ่อัดอากาศ','ยิงเทสต์ใส่โค้ด','air-cannon'],['⏱️','นาฬิกาหยุดเวลา','หยุดเวลาดูทีละขั้น','time-stop-watch'],['⚾','สนามเบสบอลขนาดจิ๋ว','ลองเล่นจริงแบบย่อส่วน','mini-baseball']],
+  review: [['🧢','หมวกพลังจิต','อ่านใจคนเขียนโค้ด','psychic-hat'],['⭕','ห่วงผ่านตลอด','ให้งานผ่านไปได้','pass-loop']],
+  ship:   [['⭐','ดาวอธิษฐาน','คำขอของ user เป็นจริง','wish-star'],['🥞','โดรายากิ','รางวัลงานเสร็จ','dorayaki']],
+  idle:   [['💤','ถุงนอนสไตล์ดักแด้','งีบระหว่างรองาน','cocoon-bag'],['🎣','บ่อตกปลาในห้อง','ตกปลาฆ่าเวลา','fishing-pond'],['🎈','บอลลูนแคมปิ้ง','พักผ่อน','camping-balloon']],
+};
+const useGadget = (a, kind) => { const g=GADGETS[kind][Math.floor(Math.random()*GADGETS[kind].length)]; gadget(a, ...g); };
+// the 3D gadget pops out of the pocket, floats in front of the user for a moment, then pops back
+const GADGET_CACHE={};
+function gadgetModel(id){
+  if(!GADGET_CACHE[id]) GADGET_CACHE[id]=load('models/gadgets/'+id+'.glb?v='+PROP_VER).then(g=>{ g.scene.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); return g.scene; }).catch(()=>null);
+  return GADGET_CACHE[id];
+}
+async function showGadget(a, id){
+  const src=await gadgetModel(id); if(!src) return;
+  const g=src.clone(true), spin=new THREE.Group(); spin.add(g); scene.add(spin);
+  const f=new THREE.Vector3(Math.sin(a.g.rotation.y),0,Math.cos(a.g.rotation.y));
+  const from=a.g.position.clone().add(new THREE.Vector3(0,.9,0)).addScaledVector(f,.25);
+  const to=a.g.position.clone().add(new THREE.Vector3(0,2.05,0)).addScaledVector(f,.55);
+  const big=2.8; let t=0;
+  fxs.push(dt=>{ t+=dt;
+    const k=REDUCED?1:ease(Math.min(1,t/.45)), out=t>2.2?ease((t-2.2)/.35):0;
+    spin.position.lerpVectors(from,to,k); spin.scale.setScalar(big*Math.max(.001,k*(1-out)));
+    if(!REDUCED){ spin.rotation.y=t*1.6; spin.position.y+=Math.sin(t*4)*.04; }
+    if(t>2.55){ scene.remove(spin); return false; } return true; });
+}
+// ───────────── gadgets that actually do something in the scene ─────────────
+let FREEZE=null;
+const fwd = a => new THREE.Vector3(Math.sin(a.g.rotation.y),0,Math.cos(a.g.rotation.y));
+const headPos = a => a.g.position.clone().setY((a.h||1.6)*.82);
+async function spawn(id, pos, scale=2.4){
+  const src=await gadgetModel(id); if(!src) return null;
+  const o=src.clone(true); o.position.copy(pos); o.scale.setScalar(scale); scene.add(o); return o;
+}
+function tween(dur, step, done){ let t=0; fxs.push(dt=>{ t+=dt; const k=Math.min(1,t/dur); step(REDUCED?1:ease(k), t); if(k>=1){ done&&done(); return false; } return true; }); }
+function arc(obj, from, to, dur, h=1.2, done){ tween(dur, k=>{ obj.position.lerpVectors(from,to,k); obj.position.y += Math.sin(k*Math.PI)*h; }, done); }
+function popIn(obj, s){ tween(.35, k=>obj.scale.setScalar(Math.max(.001,s*k))); }
+function popOut(obj, s, delay=0, done){ let w=delay; fxs.push(dt=>{ w-=dt; if(w>0) return true; tween(.3, k=>obj.scale.setScalar(Math.max(.001,s*(1-k))), ()=>{ scene.remove(obj); done&&done(); }); return false; }); }
+function hold(sec, fn){ let w=sec; fxs.push(dt=>{ w-=dt; if(w>0) return true; fn(); return false; }); }
+function bubble(text, pos, life=1.8, color){
+  const s=makeSprite((g,w,h)=>{ g.fillStyle='#fffdf7'; g.beginPath(); g.roundRect(3,3,w-6,h-6,18); g.fill(); g.lineWidth=4; g.strokeStyle=color||cssHex('--ink-3'); g.stroke();
+    g.fillStyle=cssHex('--ink'); g.font='600 30px "IBM Plex Sans Thai"'; g.textBaseline='middle'; g.fillText(text,18,h/2+1); }, 30*text.length*.62+40, 56, .62);
+  s.position.copy(pos); s.renderOrder=6; scene.add(s); label(s, 1.8); hold(life, ()=>scene.remove(s)); return s;
+}
+function particles(pos, color, n=16, spread=1.5, up=2.5, size=.07, shape){
+  if(REDUCED) return;
+  for(let i=0;i<n;i++){
+    const m=shape ? shape() : new THREE.Mesh(new THREE.BoxGeometry(size,size,size), new THREE.MeshBasicMaterial({color:toColor(color)}));
+    m.position.copy(pos); scene.add(m);
+    const v=new THREE.Vector3((Math.random()-.5)*spread, up*(.5+Math.random()*.5), (Math.random()-.5)*spread); let t=0;
+    fxs.push(dt=>{ t+=dt; v.y-=4*dt; m.position.addScaledVector(v,dt); m.rotation.x+=dt*5; if(t>1.2){ scene.remove(m); return false; } return true; });
+  }
+}
+function glowObj(obj, color, sec=1.6){
+  if(!obj) return; const mats=[];
+  obj.traverse(o=>{ if(o.isMesh && o.material.emissive){ o.material=o.material.clone(); mats.push(o.material); } });
+  tween(sec, k=>mats.forEach(m=>m.emissive.copy(toColor(color)).multiplyScalar(Math.sin(k*Math.PI)*.7)));
+}
+function eat(a, id, then){            // bring it to the mouth and gulp
+  spawn(id, a.g.position.clone().addScaledVector(fwd(a),.6).setY(1.1), .1).then(o=>{ if(!o) return;
+    popIn(o, 2.2); hold(.6, ()=>{ const from=o.position.clone(), to=headPos(a).addScaledVector(fwd(a),.2);
+      tween(.5, k=>{ o.position.lerpVectors(from,to,k); o.scale.setScalar(2.2*(1-k*.95)); }, ()=>{ scene.remove(o); bubble('อึก!', headPos(a).add(new THREE.Vector3(0,.9,0)), 1); then&&then(); }); }); });
+}
+const nearest = (list, p) => list && list.length ? list.reduce((b,o)=>o.position.distanceTo(p)<b.position.distanceTo(p)?o:b) : null;
+
+const ACTIONS = {
+  // light the task board: it shrinks into small cards that scatter
+  'small-light': a => spawn('small-light', headPos(a).addScaledVector(fwd(a),.5), 2.4).then(o=>{ if(!o) return; o.lookAt(D.hq.board.position);
+    const beam=new THREE.Mesh(new THREE.ConeGeometry(.9,1,24,1,true), new THREE.MeshBasicMaterial({color:0xfff2a8,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));
+    const b=D.hq.board, from=o.position.clone(), len=from.distanceTo(b.position); beam.scale.set(1,len,1);
+    beam.position.lerpVectors(from,b.position,.5); beam.lookAt(b.position); beam.rotateX(-Math.PI/2); scene.add(beam);
+    tween(1.2, k=>b.scale.setScalar(1-.35*Math.sin(k*Math.PI)), ()=>{ scene.remove(beam); popOut(o,2.4); });
+    particles(b.position.clone(), 'oklch(0.97 0.01 90)', 10, 2, 1.5, .25); }),
+  // a little model of the job appears on the chabudai
+  'diorama-set': a => { const t=nearest(PROP_OBJ['chabudai'], a.g.position); spawn('diorama-set', (t?t.position.clone():a.g.position.clone()).setY(.4), .01).then(o=>{ if(!o) return; popIn(o,2.4); popOut(o,2.4,3); }); },
+  // the brief flies from main into the bag and out to the receiver
+  'delivery-bag': a => { const r=agents.find(x=>x!==a && x.g.position.distanceTo(a.g.position)<3) || a;
+    spawn('delivery-bag', a.g.position.clone().addScaledVector(fwd(a),.5).setY(.9), .01).then(o=>{ if(!o) return; popIn(o,2.2);
+      hold(.4, ()=>arc(o, o.position.clone(), r.g.position.clone().setY(1), .9, 1.4, ()=>{ particles(o.position.clone(),'oklch(0.8 0.12 60)',10,1,1.5); popOut(o,2.2,.2); })); }); },
+  // hearts stream from main to the receiver
+  'telepathy-card': a => { const r=agents.find(x=>x!==a && x.g.position.distanceTo(a.g.position)<3) || a;
+    spawn('telepathy-card', headPos(a).addScaledVector(fwd(a),.4), .01).then(o=>{ if(!o) return; popIn(o,2.4); popOut(o,2.4,1.6); });
+    for(let i=0;i<5;i++) hold(i*.22, ()=>{ const h=bubble('♥', headPos(a), 1.1, cssHex('--plan')); arc(h, headPos(a), headPos(r), .8, .8); }); },
+  // the wire swings and points at the shelf that holds the answer
+  'dowsing-wire': a => { const shelf=D.res.shelves[Math.floor(Math.random()*D.res.shelves.length)];
+    spawn('dowsing-wire', a.g.position.clone().addScaledVector(fwd(a),.4).setY(1), 2.6).then(o=>{ if(!o) return;
+      tween(1.2, (k,t)=>{ o.rotation.y = Math.sin(t*10)*(1-k) + Math.atan2(shelf.position.x-o.position.x, shelf.position.z-o.position.z)+Math.PI; }, ()=>{ glowObj(shelf,'oklch(0.85 0.15 90)'); bubble('ตรงนี้!', shelf.position.clone().setY(2.6), 1.4); popOut(o,2.6,.8); }); }); },
+  // pages fly out of the encyclopedia
+  'encyclopedia': a => spawn('encyclopedia', a.g.position.clone().addScaledVector(fwd(a),.6).setY(1.1), .01).then(o=>{ if(!o) return; popIn(o,2.2);
+    particles(o.position.clone(),'oklch(0.97 0.01 90)', 14, 1.6, 2.4, .16); popOut(o,2.2,1.8); }),
+  'memory-bread': a => eat(a,'memory-bread', ()=>bubble('จำได้หมดแล้ว', headPos(a).add(new THREE.Vector3(0,1.4,0)), 1.4)),
+  'translation-konjac': a => eat(a,'translation-konjac', ()=>bubble('อ่าน TypeScript ออกแล้ว!', headPos(a).add(new THREE.Vector3(0,1.4,0)), 1.6)),
+  // the TV shows the future: ghost notes flash on the blackboard first
+  'time-tv': a => { spawn('time-tv', a.g.position.clone().addScaledVector(fwd(a),.7).setY(.8), .01).then(o=>{ if(!o) return; popIn(o,2.2); popOut(o,2.2,2.2); });
+    const P=D.plan, ghosts=[];
+    for(let k=0;k<3;k++){ const g=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.04), new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:0}));
+      g.position.set(P.wall.position.x-2.3+((P.notes.length+k)%6)*.92, P.wall.position.y+.55-Math.floor(((P.notes.length+k)%12)/6)*.95, P.wall.position.z+.14); scene.add(g); ghosts.push(g); }
+    tween(1.8, k=>ghosts.forEach(g=>g.material.opacity=Math.sin(k*Math.PI)*.6), ()=>ghosts.forEach(g=>scene.remove(g))); },
+  // whatever is written comes true: sparkles on the board
+  'wish-diary': a => { spawn('wish-diary', a.g.position.clone().addScaledVector(fwd(a),.5).setY(1.2), .01).then(o=>{ if(!o) return; popIn(o,2.4); popOut(o,2.4,1.6); });
+    hold(.8, ()=>particles(D.plan.wall.position.clone(),'oklch(0.9 0.14 95)', 18, 3, 1.2, .08)); },
+  // the pencil writes on its own over the desk
+  'computer-pencil': a => { const c=a.g.position.clone().addScaledVector(fwd(a),.9).setY(1.25);
+    spawn('computer-pencil', c, .01).then(o=>{ if(!o) return; popIn(o,2.6); o.rotation.z=.6;
+      tween(1.8, (k,t)=>{ if(!REDUCED) o.position.set(c.x+Math.sin(t*9)*.15, c.y+Math.abs(Math.sin(t*14))*.05, c.z+Math.cos(t*4.5)*.1); }, ()=>popOut(o,2.6)); }); },
+  // a copy of the coder works at the next desk
+  'copy-robot': a => { spawn('copy-robot', a.g.position.clone().addScaledVector(fwd(a),.5).setY(1), .01).then(o=>{ if(!o) return; popIn(o,2.4);
+      hold(.5, ()=>{ particles(o.position.clone(),'oklch(0.9 0.02 90)',12,1,2); popOut(o,2.4); copyOf(a); }); }); },
+  // the cloth covers the broken screen, which comes back healthy
+  'time-cloth': a => { const sc=nearest(D.eng.screens, a.g.position);
+    spawn('time-cloth', (sc?sc.position.clone():a.g.position.clone()).setY(1.9), .01).then(o=>{ if(!o) return; popIn(o,2.6);
+      tween(.8, k=>{ o.position.y=1.9-k*.5; o.rotation.y=k*3; }, ()=>{ glowObj(sc,'oklch(0.75 0.15 150)'); bubble('ย้อนเวลาแล้ว', o.position.clone().setY(2.4), 1.2); popOut(o,2.6,.6); }); }); },
+  // bonk: the memory comes back
+  'memory-hammer': a => spawn('memory-hammer', headPos(a).add(new THREE.Vector3(0,.6,0)).addScaledVector(fwd(a),.2), .01).then(o=>{ if(!o) return; popIn(o,2.4);
+    tween(.5, k=>{ o.rotation.x = -1.4*Math.sin(k*Math.PI); }, ()=>{ if(!REDUCED) tween(.3, k=>a.g.scale.set(1,1-.2*Math.sin(k*Math.PI),1)); bubble('นึกออกแล้ว!', headPos(a).add(new THREE.Vector3(0,1.2,0)), 1.3); popOut(o,2.4,.3); }); }),
+  // an air ring flies across the lot and rattles the pipes
+  'air-cannon': a => { spawn('air-cannon', a.g.position.clone().addScaledVector(fwd(a),.4).setY(1.1), 2.4).then(o=>{ if(!o) return; o.rotation.y=a.g.rotation.y+Math.PI; popOut(o,2.4,1.4); });
+    const pipes=nearest(PROP_OBJ['pipes'], a.g.position), ring=new THREE.Mesh(new THREE.TorusGeometry(.3,.05,8,24), new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));
+    const from=a.g.position.clone().addScaledVector(fwd(a),.8).setY(1.1), to=pipes?pipes.position.clone().setY(.8):from.clone().addScaledVector(fwd(a),4);
+    ring.position.copy(from); ring.lookAt(to); scene.add(ring);
+    tween(.6, k=>{ ring.position.lerpVectors(from,to,k); ring.scale.setScalar(1+k*1.5); ring.material.opacity=.7*(1-k*.6); }, ()=>{ scene.remove(ring);
+      if(pipes && !REDUCED) tween(.5, (k,t)=>pipes.rotation.z=Math.sin(t*40)*.04*(1-k)); bubble('ปัง!', to.clone().setY(2.2), 1); }); },
+  // everyone else stops while the watch runs
+  'time-stop-watch': a => { spawn('time-stop-watch', headPos(a).addScaledVector(fwd(a),.4), .01).then(o=>{ if(!o) return; popIn(o,2.6); popOut(o,2.6,1.8); });
+    FREEZE={by:a, t:2}; if(!REDUCED) renderer.domElement.style.filter='grayscale(.85) contrast(1.05)';
+    bubble('หยุดเวลา!', headPos(a).add(new THREE.Vector3(0,1.3,0)), 1.6); },
+  // a tiny ball game on the ground
+  'mini-baseball': a => { const c=a.g.position.clone().addScaledVector(fwd(a),1.2).setY(.02);
+    spawn('mini-baseball', c, .01).then(o=>{ if(!o) return; popIn(o,3);
+      const ball=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8), new THREE.MeshLambertMaterial({color:0xffffff})); scene.add(ball);
+      arc(ball, c.clone().setY(.1), c.clone().add(new THREE.Vector3(1.5,.1,-1.5)), 1, 1.5, ()=>{ scene.remove(ball); bubble('โฮมรัน!', c.clone().setY(1.6), 1.2); popOut(o,3,.4); }); }); },
+  // worn on the head; thoughts flow from the screen into it
+  'psychic-hat': a => { const top=headPos(a).add(new THREE.Vector3(0,(a.h||1.6)*.3,0));
+    spawn('psychic-hat', top, .01).then(o=>{ if(!o) return; popIn(o,1.6); popOut(o,1.6,2.2); });
+    for(let i=0;i<4;i++) hold(.3+i*.35, ()=>{ const b=bubble(['{ }','=>','if','fn'][i], a.g.position.clone().addScaledVector(fwd(a),1.2).setY(1.2), .9, cssHex('--rev')); arc(b, b.position.clone(), top, .8, .4); }); },
+  // the hoop goes on the wall and the test paper flies through it
+  'pass-loop': a => { const wall=a.g.position.clone().addScaledVector(fwd(a),1.6).setY(1.4);
+    spawn('pass-loop', wall, .01).then(o=>{ if(!o) return; o.rotation.y=a.g.rotation.y; popIn(o,3.2);
+      const p=new THREE.Mesh(new THREE.PlaneGeometry(.42,.3), new THREE.MeshLambertMaterial({color:0xfbf8ef, side:THREE.DoubleSide}));
+      p.position.copy(a.g.position).setY(1.2); scene.add(p);
+      arc(p, p.position.clone(), wall.clone().addScaledVector(fwd(a),1), 1, .3, ()=>{ scene.remove(p); bubble('ผ่าน!', wall.clone().setY(2.3), 1, cssHex('--ok')); popOut(o,3.2,.3); }); }); },
+  // the star rises and bursts over the room
+  'wish-star': a => spawn('wish-star', headPos(a), .01).then(o=>{ if(!o) return; popIn(o,2.6);
+    tween(1.2, k=>{ o.position.y = headPos(a).y + k*4; o.rotation.y = k*8; }, ()=>{ particles(o.position.clone(),'oklch(0.88 0.16 90)', 28, 4, 2, .1); scene.remove(o); }); }),
+  'dorayaki': a => eat(a,'dorayaki', ()=>{ play(a,'Yes',true); particles(headPos(a).add(new THREE.Vector3(0,.5,0)),'oklch(0.72 0.15 350)',8,1,1.5,.09); }),
+  // tuck in for a nap
+  'cocoon-bag': a => spawn('cocoon-bag', a.g.position.clone().setY(.3), .01).then(o=>{ if(!o) return; o.rotation.y=a.g.rotation.y; popIn(o,3.4);
+    a.g.visible=false; bubble('Zzz', a.g.position.clone().setY(1.6), 3.2); let w=3.2;
+    fxs.push(dt=>{ w-=dt; if(w>0 && !a.act && !a.plan.length) return true; a.g.visible=true; popOut(o,3.4); return false; }); }),
+  // a pond on the floor; a fish bites
+  'fishing-pond': a => spawn('fishing-pond', a.g.position.clone().addScaledVector(fwd(a),1.1).setY(.02), .01).then(o=>{ if(!o) return; popIn(o,3.2);
+    hold(1.4, ()=>{ particles(o.position.clone().setY(.2),'oklch(0.75 0.12 235)',10,.6,2,.06); bubble('ได้ปลา! 🐟', o.position.clone().setY(1.5), 1.3); popOut(o,3.2,1.4); }); }),
+  // the balloon floats up and away
+  'camping-balloon': a => spawn('camping-balloon', a.g.position.clone().addScaledVector(fwd(a),1).setY(0), .01).then(o=>{ if(!o) return; popIn(o,3.4);
+    hold(.6, ()=>tween(3, k=>{ o.position.y=k*9; o.position.x+=.01; }, ()=>scene.remove(o))); }),
+};
+// copy robot: a translucent double of the agent works for a few seconds at a nearby spot
+function copyOf(a){
+  const root=THREE.SkeletonUtils.clone(a.skin.root), g=new THREE.Group(); g.add(root);
+  root.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; } });
+  g.position.copy(a.g.position).add(new THREE.Vector3(1.3,0,0)); g.rotation.y=a.g.rotation.y; scene.add(g);
+  const act = a.skin.alias && a.skin.actions[a.skin.alias.Work], mx = act ? new THREE.AnimationMixer(root) : null;
+  if(mx) mx.clipAction(act.getClip()).play();
+  let t=0; fxs.push(dt=>{ t+=dt; mx&&mx.update(dt); if(t>3.2){ particles(g.position.clone().setY(1),'oklch(0.9 0.02 90)',12,1,2); scene.remove(g); return false; } return true; });
+}
+// pencil that writes by itself (Computer Pencil) hovering over the desk
+function autoPencil(a, dur=1.8){
+  const g=new THREE.Group(), body=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.42,8), new THREE.MeshLambertMaterial({color:toColor('oklch(0.85 0.15 90)')}));
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.035,.09,8), new THREE.MeshLambertMaterial({color:toColor('oklch(0.35 0.02 60)')})); tip.position.y=-.25; tip.rotation.x=Math.PI;
+  g.add(body,tip); const f=new THREE.Vector3(Math.sin(a.g.rotation.y),0,Math.cos(a.g.rotation.y));
+  const c=a.g.position.clone().addScaledVector(f,.9).setY(1.2); g.position.copy(c); g.rotation.z=.5; scene.add(g); let t=0;
+  fxs.push(dt=>{ t+=dt; if(!REDUCED){ g.position.set(c.x+Math.sin(t*9)*.15, c.y+Math.abs(Math.sin(t*14))*.05, c.z+Math.cos(t*4.5)*.1); g.rotation.y+=dt*3; }
+    if(t>dur){ scene.remove(g); return false; } return true; });
+}
+// finder radar rings on the floor
+function radar(a){
+  for(let i=0;i<3;i++){
+    const m=new THREE.Mesh(new THREE.RingGeometry(.4,.48,40), new THREE.MeshBasicMaterial({color:toColor(css('--res')),transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+    m.rotation.x=-Math.PI/2; m.position.copy(a.g.position).setY(.05); scene.add(m); let t=-i*.35;
+    fxs.push(dt=>{ t+=dt; if(t<0){ m.visible=false; return true; } m.visible=true; m.scale.setScalar(1+t*5); m.material.opacity=Math.max(0,1-t/1.2);
+      if(t>1.2){ scene.remove(m); return false; } return true; });
+  }
+}
+// Gian's recital: off-key notes when the tests fail
+function notes(a){
+  if(REDUCED) return;
+  for(let i=0;i<6;i++){
+    const s=makeSprite((g,w,h)=>{ g.fillStyle=cssHex('--bad'); g.font='bold 52px serif'; g.textBaseline='middle'; g.fillText(i%2?'♪':'♫',6,h/2); }, 64, 64, .55);
+    scene.add(s); let t=-i*.25; const ox=(Math.random()-.5)*1.4;
+    fxs.push(dt=>{ t+=dt; if(t<0){ s.visible=false; return true; } s.visible=true;
+      s.position.copy(a.g.position).add(new THREE.Vector3(ox+Math.sin(t*6)*.25, 2.2+t*1.2, 0)); s.material.opacity=Math.max(0,1-t/1.8);
+      if(t>1.8){ scene.remove(s); return false; } return true; });
+  }
+}
+// big score stamp above the teacher's desk
+function score(text, color){
+  const s=makeSprite((g,w,h)=>{ g.fillStyle='#fffdf6'; g.fillRect(4,4,w-8,h-8); g.lineWidth=8; g.strokeStyle=color; g.beginPath(); g.arc(w/2,h/2,h/2-14,0,7); g.stroke();
+    g.fillStyle=color; g.font='bold 64px "IBM Plex Mono"'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,w/2,h/2+3); }, 200, 160, 1.4);
+  s.position.copy(S.revDesk.pos).setY(3); scene.add(s); let t=0;
+  fxs.push(dt=>{ t+=dt; const k=REDUCED?1:Math.min(1,t/.25); s.scale.set(1.75*k,1.4*k,1); s.material.opacity=t>2.2?Math.max(0,1-(t-2.2)/.5):1;
+    if(t>2.7){ scene.remove(s); return false; } return true; });
+}
+
+// ───────────── custom skins: models/skins.json or drag & drop ─────────────
+function useCustom(a, gltf, cfg={}, src=''){
+  if(a.skins.custom) a.g.remove(a.skins.custom.holder);
+  const root=gltf.scene; normalize(root, cfg.height||1.55); root.rotation.y=(cfg.rotationY||0)*Math.PI/180;
+  const holder=new THREE.Group(); holder.add(root); a.g.add(holder);
+  const sk=buildSkin(root, gltf.animations||[]); sk.holder=holder;
+  if(cfg.anims) for(const k in cfg.anims) if(sk.actions[cfg.anims[k]]) sk.alias[k]=cfg.anims[k];
+  a.skins.base.holder.visible=false; a.skins.custom=sk; a.skin=sk; a.curAction=null; play(a, a.anim||'Idle');
+  log(`${nameHTML(a)} ใช้โมเดล <code>${src}</code>${sk.mixer?'':' (ไม่มีแอนิเมชัน)'}`); renderTeam();
+}
+async function loadSkins(){
+  await Promise.all(agents.map(async a=>{ if(!a.cast) return; try{ useCustom(a, await load('models/cast/'+a.cast), {height:a.h}, a.cast.replace('../','')); }catch(e){ log(`โหลด <code>${a.cast}</code> ไม่ได้ (รัน tools/blender/doraemon_cast.py)`); } }));
+  try{ const r=await fetch('models/skins-doraemon.json',{cache:'no-store'}); if(!r.ok) return; const map=await r.json();
+    for(const n in map){ const a=byName(n), c=map[n]; if(a&&c&&c.file) try{ useCustom(a, await load('models/'+c.file), c, c.file); }catch(e){ log(`โหลด <code>${c.file}</code> ไม่ได้`); } }
+  }catch(e){}
+}
+let dropTo=null;
+addEventListener('dragover',e=>{ e.preventDefault(); const li=e.target.closest&&e.target.closest('.team li'); [...$('team').children].forEach(x=>x.classList.toggle('drop',x===li)); dropTo=li?byName(li.dataset.n):selected; });
+addEventListener('dragleave',e=>{ if(!e.relatedTarget) [...$('team').children].forEach(x=>x.classList.remove('drop')); });
+addEventListener('drop',e=>{ e.preventDefault(); [...$('team').children].forEach(x=>x.classList.remove('drop'));
+  const f=[...e.dataTransfer.files].find(f=>/\.(glb|gltf)$/i.test(f.name)); const a=dropTo||byName('main');
+  if(!f){ log('รองรับเฉพาะไฟล์ .glb'); return; }
+  load(URL.createObjectURL(f)).then(g=>useCustom(a,g,{},f.name)).catch(()=>log(`เปิด <code>${f.name}</code> ไม่ได้`)); });
+
+// ───────────── controls ─────────────
+let paused=false, speed=1;
+$('pause').onclick=e=>{ paused=!paused; e.target.setAttribute('aria-pressed',paused); e.target.textContent=paused?'เล่นต่อ':'หยุด'; };
+$('speed').onclick=e=>{ speed = speed===1?2:speed===2?4:1; e.target.textContent=speed+'×'; };
+$('view').onclick=()=>{ selected=null; renderTeam(); homeView(); };
+function resize(){
+  const w=stage.clientWidth, h=stage.clientHeight, asp=w/h, view=Math.max(62, 110/asp);
+  camera.left=-view*asp/2; camera.right=view*asp/2; camera.top=view/2; camera.bottom=-view/2; camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+}
+addEventListener('resize',resize); resize();
+
+// ───────────── themed props (models/props/*.glb, optional) ─────────────
+const PROP_VER = 4;
+let DOOR_SRC=null, COPTER_SRC=null; const PROP_OBJ={};
+const PROPS = [
+  // Nobita's room
+  {f:'closet',        at:()=>[D.hq.x1-1.1, 0, D.hq.cz+1.3], rot:-90},
+  {f:'chabudai',      at:()=>[D.hq.cx+.6, 0, D.hq.cz+2.2], rot:0},
+  {f:'anywhere-door', at:()=>[D.hq.x0+1.3, 0, D.hq.cz+1.6], rot:90},
+  {f:'test-paper',    at:()=>[D.hq.cx-2.5, .84, D.hq.cz-.9], rot:10, s:1.4},
+  // classroom
+  {f:'blackboard',    at:()=>[D.plan.cx, 0, D.plan.z0+.75], rot:0, s:1.9},
+  // gadget lab
+  {f:'time-machine',  at:()=>[D.eng.x1-2, 0, D.eng.cz+.2], rot:-90, s:1.2},
+  {f:'bamboo-copter', at:()=>[D.eng.cx-3, .84, D.eng.cz+2], rot:30, s:1.3},
+  {f:'bamboo-copter', at:()=>[D.eng.cx+1.6, .84, D.eng.cz-1.5], rot:-20, s:1.3},
+  {f:'pocket-sign',   at:()=>[D.eng.cx-1, 1.3, D.eng.z1-.6], rot:180, s:1.4},
+  // empty lot
+  {f:'pipes',         at:()=>[D.qa.cx-.3, 0, D.qa.cz-.4], rot:90, s:.8},
+  // teacher's room
+  {f:'test-paper',    at:()=>[D.rev.cx+.4, .84, D.rev.cz-.4], rot:-8, s:1.6},
+  {f:'blackboard',    at:()=>[D.rev.cx, 0, D.rev.z1-.55], rot:180, s:1.1},
+  // living room
+  {f:'chabudai',      at:()=>[LOUNGE.cx, 0, LOUNGE.cz], rot:0, s:1.3},
+  {f:'dorayaki',      at:()=>[LOUNGE.cx+.25, .41, LOUNGE.cz-.2], rot:0, s:1.2},
+];
+async function loadProps(){
+  await Promise.all(PROPS.map(async p=>{
+    try{
+      const g=await load('models/props/'+p.f+'.glb?v='+PROP_VER), o=g.scene;
+      if(p.f==='anywhere-door' && !DOOR_SRC) DOOR_SRC=o.clone(true);
+      if(p.f==='bamboo-copter' && !COPTER_SRC) COPTER_SRC=o.clone(true);
+      (PROP_OBJ[p.f]=PROP_OBJ[p.f]||[]).push(o);
+      o.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } });
+      const [x,y,z]=p.at(); o.position.set(x,y,z); o.rotation.y=(p.rot||0)*Math.PI/180; o.scale.setScalar(p.s||1); scene.add(o);
+    }catch(e){ /* prop pack not built: skip quietly */ }
+  }));
+}
+
+// ───────────── boot ─────────────
+const FURN_LIST = ['lampSquareTable','lampRoundTable','table','televisionVintage','deskCorner','chairDesk','computerScreen','loungeDesignChair','pottedPlant','rugRectangle','bookcaseOpen','bookcaseClosedWide','desk','books','lampRoundFloor','tableCross','chair','plantSmall2','laptop','kitchenCoffeeMachine','plantSmall1','kitchenBar','radio','televisionModern','kitchenMicrowave','bookcaseClosedDoors','lampSquareFloor','rugRound','loungeSofaLong','loungeSofa','tableCoffee','loungeChairRelax','bookcaseOpenLow'];
+(async function boot(){
+  if(location.protocol==='file:'){
+    $('loading').remove(); const n=$('notice'); n.style.display='block';
+    n.innerHTML='หน้านี้โหลดโมเดลจากโฟลเดอร์ <code>models/</code> จึงต้องเปิดผ่าน local server เช่น <code>python3 -m http.server 8765</code> แล้วเปิด <code>http://localhost:8765/agent-office-voxel.html</code>'; return;
+  }
+  try{
+    await document.fonts.ready;
+    await loadFurniture(FURN_LIST);
+    furnish(); await loadProps();
+    Object.values(GADGETS).flat().forEach(g=>g[3]&&gadgetModel(g[3]));   // warm the gadget cache
+    for(let i=0;i<TEAM.length;i++) await makeAgent(TEAM[i], i);
+    furnishTech();
+    $('loading').remove(); renderTeam(); drawBoard(null); await loadSkins();
+    log('ออฟฟิศเปิดแล้ว'); setTimeout(()=>{ if(!LIVE.on) newFeature(); }, 1500); pollFeed();
+  }catch(e){ console.error(e); $('loading').textContent='โหลดโมเดลไม่สำเร็จ: '+(e.message||e); }
+})();
+
+const clock=new THREE.Clock(), tmp=new THREE.Vector3(); let techT=0;
+(function loop(){
+  const raw=Math.min(clock.getDelta(),.05), dt=paused?0:raw*speed;
+  if(FREEZE){ FREEZE.t-=dt; if(FREEZE.t<=0){ FREEZE=null; renderer.domElement.style.filter=''; } }
+  agents.forEach(a=>{ if(FREEZE && a!==FREEZE.by) return; tick(a,dt); Object.values(a.skins).forEach(s=>s.mixer&&s.mixer.update(dt)); });
+  for(let i=glows.length-1;i>=0;i--){ const g=glows[i]; g.t-=dt*.7; g.m.emissive.copy(g.c).multiplyScalar(Math.max(0,g.t)*.6); if(g.t<=0) glows.splice(i,1); }
+  for(let i=fxs.length-1;i>=0;i--) if(!fxs[i](dt)) fxs.splice(i,1);
+  if(!REDUCED && !paused) CLOUDS.forEach(c=>{ c.position.x+=c.userData.v*raw; if(c.position.x>110) c.position.x=-60; });
+  idleT -= dt; if(idleT<=0){ idleT = 25+Math.random()*20;
+    const resting = agents.filter(a=>a.room==='lounge' && !a.act && !a.plan.length);
+    if(resting.length) useGadget(resting[Math.floor(Math.random()*resting.length)], 'idle'); }
+  if(selected){ tmp.copy(selected.g.position).sub(controls.target).multiplyScalar(REDUCED?1:Math.min(1,raw*4)); controls.target.add(tmp); camera.position.add(tmp); }
+  techT+=dt; if(TECH.length) updateTech(dt, techT);
+  updateLabels(); controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Station</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky:   oklch(0.14 0.015 265);
+  --paper: oklch(0.2 0.012 260);
+  --paper-2: oklch(0.255 0.014 260);
+  --ink:   oklch(0.93 0.008 85);
+  --ink-2: oklch(0.76 0.01 85);
+  --ink-3: oklch(0.6 0.012 260);
+  --rule:  oklch(0.31 0.012 260);
+  --focus: oklch(0.75 0.12 230);
+  --hq:   oklch(0.8 0.13 80);
+  --res:  oklch(0.74 0.1 230);
+  --plan: oklch(0.82 0.11 95);
+  --eng:  oklch(0.72 0.12 245);
+  --qa:   oklch(0.8 0.02 260);
+  --rev:  oklch(0.64 0.19 25);
+  --ok:   oklch(0.75 0.14 150);
+  --bad:  oklch(0.66 0.18 28);
+  --ease: cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:14px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;display:grid;grid-template-columns:1fr 340px;grid-template-rows:auto 1fr;overflow:hidden}
+header{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--rule)}
+.brand{font:12px "Silkscreen",monospace;letter-spacing:.04em;white-space:nowrap}
+.feature{display:flex;align-items:center;gap:14px;min-width:0;flex:1}
+.feature .name{font-weight:600;white-space:nowrap}
+.steps{display:flex;gap:4px;align-items:center;list-style:none;margin:0;padding:0;overflow:hidden}
+.steps li{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-3);padding:2px 8px;border-radius:4px;white-space:nowrap}
+.steps li .g{font-family:"IBM Plex Mono",monospace;width:1em;text-align:center}
+.steps li.doing{color:var(--ink);background:var(--paper-2)}
+.steps li.done{color:var(--ink-2)}
+.steps li.fail{color:var(--bad)}
+.steps .sep{color:var(--rule)}
+.controls{display:flex;gap:4px}
+button{font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:4px 10px;cursor:pointer;transition:background .15s var(--ease)}
+button:hover{background:var(--paper-2)}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#stage{position:relative;min-width:0}
+#stage canvas{display:block;outline:none}
+#notice{position:absolute;inset:auto 16px 16px 16px;max-width:520px;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:12px 14px;display:none}
+#notice code{font-family:"IBM Plex Mono",monospace;font-size:12px;background:var(--paper-2);padding:1px 5px;border-radius:3px}
+#loading{position:absolute;left:16px;bottom:16px;font:11px "Silkscreen",monospace;color:var(--ink-2)}
+aside{background:var(--paper);border-left:1px solid var(--rule);display:flex;flex-direction:column;min-height:0}
+aside h2{font:11px "Silkscreen",monospace;letter-spacing:.06em;color:var(--ink-3);margin:0;padding:14px 16px 6px}
+.team{list-style:none;margin:0;padding:0 8px 8px}
+.team li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer;transition:background .15s var(--ease)}
+.team li:hover,.team li.sel{background:var(--paper-2)}
+.team li.drop{outline:2px dashed var(--focus)}
+.av{width:28px;height:28px;border-radius:5px;display:grid;place-items:center;font:11px "Silkscreen",monospace;color:var(--paper)}
+.team .who{display:flex;gap:6px;align-items:baseline}
+.team .who b{font-weight:600}
+.team .who span{font-size:12px;color:var(--ink-3)}
+.team .doing{font-size:12.5px;color:var(--ink-2);display:flex;gap:6px;min-width:0}
+.team .doing .g{font-family:"IBM Plex Mono",monospace;flex:none;width:1.1em;text-align:center}
+.team .doing .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .doing code{font-family:"IBM Plex Mono",monospace;font-size:12px}
+.log{list-style:none;margin:0;padding:0 16px 16px;overflow:auto;flex:1;border-top:1px solid var(--rule)}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:12.5px;color:var(--ink-2)}
+.log li time{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-3);padding-top:1px}
+.log li b{color:var(--ink);font-weight:600}
+.log li code{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink)}
+.log .k{font-family:"IBM Plex Mono",monospace;font-size:11px;padding:0 4px;border-radius:3px;border:1px solid currentColor}
+.hint{font-size:12px;color:var(--ink-3);padding:0 16px 10px}
+@media (max-width:820px){ body{grid-template-columns:1fr;grid-template-rows:auto 1fr 40vh} aside{border-left:0;border-top:1px solid var(--rule)} .steps{display:none} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">AGENT STATION</div>
+  <div class="feature">
+    <span class="name" id="featName">กำลังเตรียมออฟฟิศ</span>
+    <ol class="steps" id="steps"></ol>
+  </div>
+  <div class="controls">
+    <button id="pause" aria-pressed="false">หยุด</button>
+    <button id="speed" title="ความเร็ว">1×</button>
+    <button id="view" title="มุมกล้องเริ่มต้น">มุมเริ่มต้น</button>
+  </div>
+</header>
+<main id="stage">
+  <div id="loading">LOADING ASSETS…</div>
+  <div id="notice"></div>
+</main>
+<aside>
+  <h2>TEAM</h2>
+  <ul class="team" id="team"></ul>
+  <div class="hint">คลิกเพื่อตามดู · ลากไฟล์ .glb มาวางเพื่อเปลี่ยนโมเดล</div>
+  <h2>LOG</h2>
+  <ul class="log" id="log"></ul>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// OKLCH → three.Color via a 1px canvas (browser does the conversion)
+const toColor = (() => { const c=document.createElement('canvas').getContext('2d'); return s => { c.fillStyle=s; c.fillRect(0,0,1,1); const d=c.getImageData(0,0,1,1).data; return new THREE.Color(d[0]/255,d[1]/255,d[2]/255); }; })();
+const cssHex = s => '#'+toColor(s.startsWith('--')?css(s):s).getHexString();
+
+// ───────────── scene ─────────────
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = toColor(css('--sky'));
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const camera = new THREE.OrthographicCamera(-1,1,1,-1,-200,400);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = !REDUCED; controls.minPolarAngle = .5; controls.maxPolarAngle = 1.1;
+controls.enablePan = true; controls.minZoom = .6; controls.maxZoom = 4;
+const HOME = new THREE.Vector3(6,0,1);
+function homeView(){ camera.position.set(HOME.x+40,42,HOME.z+40); controls.target.copy(HOME); camera.zoom=1; camera.updateProjectionMatrix(); }
+homeView();
+
+scene.add(new THREE.HemisphereLight(0xc8d6ff, 0x2a2633, .7));
+const sun = new THREE.DirectionalLight(0xf2f4ff, .85);
+sun.position.set(-20,40,25); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:35,bottom:-35,near:1,far:120}); sun.shadow.bias=-.0006;
+scene.add(sun, sun.target); sun.target.position.copy(HOME);
+
+// ───────────── layout (tile grid, 1 tile = 1m) ─────────────
+const DEPTS = [
+  {id:'hq',   name:'COMMAND',  th:'สั่งงาน',  glyph:'◆', x0:-20, z0:-13, col:'--hq',   floor:'oklch(0.47 0.012 80)'},
+  {id:'res',  name:'ARCHIVES', th:'สืบค้น',   glyph:'⌕', x0:-6,  z0:-13, col:'--res',  floor:'oklch(0.45 0.014 235)'},
+  {id:'plan', name:'WAR ROOM', th:'วางแผน',   glyph:'▦', x0:8,   z0:-13, col:'--plan', floor:'oklch(0.46 0.012 95)'},
+  {id:'eng',  name:'HANGAR',   th:'เขียนโค้ด', glyph:'✎', x0:-20, z0:4,   col:'--eng',  floor:'oklch(0.44 0.012 245)'},
+  {id:'qa',   name:'TRAINING', th:'ทดสอบ',   glyph:'▶', x0:-6,  z0:4,   col:'--qa',   floor:'oklch(0.47 0.006 260)'},
+  {id:'rev',  name:'THRONE',   th:'ตรวจงาน', glyph:'✓', x0:8,   z0:4,   col:'--rev',  floor:'oklch(0.36 0.012 20)'},
+];
+const RW=12, RD=9, D={};
+DEPTS.forEach(d=>{ d.x1=d.x0+RW; d.z1=d.z0+RD; d.cx=d.x0+RW/2; d.cz=d.z0+RD/2; d.top = d.z0<0; d.color=toColor(css(d.col)); D[d.id]=d; });
+const LOUNGE = {id:'lounge', x0:22, x1:32, z0:-9, z1:9, cx:27, cz:0};
+const ATRIUM_Z = 0;
+// door on the atrium side of each room
+DEPTS.forEach(d=>{ d.doorIn = new THREE.Vector3(d.cx, 0, d.top ? d.z1-1.5 : d.z0+1.5); d.doorOut = new THREE.Vector3(d.cx, 0, d.top ? d.z1+1 : d.z0-1); });
+LOUNGE.doorIn = new THREE.Vector3(LOUNGE.x0+1.5,0,0); LOUNGE.doorOut = new THREE.Vector3(LOUNGE.x0-1,0,0);
+D.lounge = LOUNGE;
+
+// ───────────── voxel island ─────────────
+const tiles = [];
+const IX0=-23, IX1=35, IZ0=-16, IZ1=16;
+const grass = toColor('oklch(0.34 0.01 255)'), grass2 = toColor('oklch(0.31 0.01 255)');
+const stone = toColor('oklch(0.56 0.008 255)'), wood = toColor('oklch(0.36 0.03 50)');
+const dirt  = toColor('oklch(0.24 0.01 260)'), dirt2 = toColor('oklch(0.2 0.01 260)');
+const hazard = toColor('oklch(0.72 0.12 80)');
+function zoneAt(x,z){
+  for(const d of DEPTS) if(x>=d.x0&&x<d.x1&&z>=d.z0&&z<d.z1) return d;
+  if(x>=LOUNGE.x0&&x<LOUNGE.x1&&z>=LOUNGE.z0&&z<LOUNGE.z1) return LOUNGE;
+  return null;
+}
+const rnd = (x,z) => { const s=Math.sin(x*12.9898+z*78.233)*43758.5453; return s-Math.floor(s); };
+for(let x=IX0;x<IX1;x++) for(let z=IZ0;z<IZ1;z++){
+  const zn = zoneAt(x,z), r = rnd(x,z);
+  let c;
+  if(zn===LOUNGE) c = wood.clone().offsetHSL(0,0,(r-.5)*.03);
+  else if(zn) c = toColor(zn.floor).offsetHSL(0,0,((x+z)&1?.015:-.015));
+  else if(z>=-3&&z<3 && x>=-21 && x<LOUNGE.x0) c = (z===-3||z===2) ? ((x&1)?hazard:dirt) : stone.clone().offsetHSL(0,0,((x+z)&1?.01:-.01));
+  else if(Math.abs(x-(-7))<1 || Math.abs(x-7)<1) c = (z>-3&&z<3)?stone:(r>.5?grass:grass2);
+  else c = ((x%4===0||z%4===0)?grass2:grass).clone();
+  tiles.push({x,y:-.5,z,c});
+  const edge = x===IX0||x===IX1-1||z===IZ0||z===IZ1-1;
+  if(edge) for(let y=1;y<=3;y++) tiles.push({x,y:-.5-y,z,c:(y===1&&x%5===0)?hazard:((y+x+z)%2?dirt:dirt2)});
+}
+// low walls (1 block) with door gaps on the atrium side
+const wallC = toColor('oklch(0.62 0.008 255)'), capC = toColor('oklch(0.3 0.01 260)');
+const walls=[];
+DEPTS.forEach(d=>{
+  for(let x=d.x0;x<d.x1;x++) for(let z=d.z0;z<d.z1;z++){
+    const onEdge = x===d.x0||x===d.x1-1||z===d.z0||z===d.z1-1; if(!onEdge) continue;
+    const doorSide = d.top ? z===d.z1-1 : z===d.z0;
+    if(doorSide && Math.abs(x+.5-d.cx)<2) continue;
+    const back = d.top ? z===d.z0 : z===d.z1-1;
+    walls.push({x,z,h: back?2:1, d});
+  }
+});
+function instanced(list, size, colorFn, yFn){
+  const g=new THREE.BoxGeometry(size.x,size.y,size.z);
+  const m=new THREE.MeshLambertMaterial();
+  const im=new THREE.InstancedMesh(g,m,list.length); im.castShadow=true; im.receiveShadow=true;
+  const o=new THREE.Object3D();
+  list.forEach((t,i)=>{ o.position.set(t.x+.5, yFn(t), t.z+.5); o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,colorFn(t)); });
+  scene.add(im); return im;
+}
+instanced(tiles, {x:1,y:1,z:1}, t=>t.c, t=>t.y);
+const wallBlocks=[]; walls.forEach(w=>{ for(let y=0;y<w.h;y++) wallBlocks.push({x:w.x,z:w.z,y,d:w.d}); });
+instanced(wallBlocks, {x:1,y:1,z:1}, b=>wallC.clone().offsetHSL(0,0,(b.x+b.z+b.y)%3===0?-.04:0), b=>b.y+.5);
+{ const strips=walls.map(w=>({x:w.x,z:w.z,h:w.h,d:w.d}));
+  const g=new THREE.BoxGeometry(1.02,.08,1.02), m=new THREE.MeshBasicMaterial(), im=new THREE.InstancedMesh(g,m,strips.length), o=new THREE.Object3D();
+  strips.forEach((t,i)=>{ o.position.set(t.x+.5,t.h+.04,t.z+.5); o.updateMatrix(); im.setMatrixAt(i,o.matrix); im.setColorAt(i,t.d.color.clone().multiplyScalar(.85)); }); scene.add(im); }
+// starfield
+{ const n=1800, pos=new Float32Array(n*3); for(let i=0;i<n;i++){ const u=Math.random()*2-1, t=Math.random()*Math.PI*2, r=170; const k=Math.sqrt(1-u*u); pos.set([Math.cos(t)*k*r, u*r, Math.sin(t)*k*r], i*3); }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0xdfe6ff,size:1.4,sizeAttenuation:false,transparent:true,opacity:.75}))); }
+// sliding doors
+const doors=[];
+DEPTS.forEach(d=>{
+  const z = d.top ? d.z1-.5 : d.z0+.5, mat=new THREE.MeshLambertMaterial({color:toColor('oklch(0.72 0.006 255)')});
+  const mk = side => { const g=new THREE.Group(); const p=new THREE.Mesh(new THREE.BoxGeometry(2,1.8,.35),mat); p.position.y=.9; p.castShadow=true; g.add(p);
+    const l=new THREE.Mesh(new THREE.BoxGeometry(.12,1.4,.37),new THREE.MeshBasicMaterial({color:d.color})); l.position.set(side*-.85,.9,0); g.add(l);
+    g.position.set(d.cx+side*1,0,z); scene.add(g); return g; };
+  doors.push({d, L:mk(-1), R:mk(1), open:0, at:new THREE.Vector3(d.cx,0,z)});
+});
+function doorTick(dt){ doors.forEach(o=>{ const near=agents.some(a=>a.g.position.distanceTo(o.at)<2.6); o.open += ((near?1:0)-o.open)*Math.min(1,dt*(REDUCED?60:8));
+  o.L.position.x=o.d.cx-1-o.open*1.85; o.R.position.x=o.d.cx+1+o.open*1.85; }); }
+
+// pixel-font signs
+function makeSprite(draw, w, h, worldH){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearFilter; t.encoding=THREE.sRGBEncoding;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
+  s.scale.set(worldH*w/h, worldH, 1); s.userData.canvas=c; s.userData.draw=draw; return s;
+}
+function signFor(d){
+  const txt = `${d.glyph} ${d.name}`;
+  const s = makeSprite((g,w,h)=>{
+    g.font='28px Silkscreen'; g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(0,0,w,h,8); g.fill();
+    g.fillStyle=cssHex(d.col); g.fillRect(0,h-6,w,6);
+    g.fillStyle=cssHex('--ink'); g.textBaseline='middle'; g.fillText(txt,16,h/2-2);
+  }, 28*txt.length*.78+32, 52, 1.1);
+  s.position.set(d.cx, 3.1, d.top ? d.z0+.5 : d.z1-.5); s.renderOrder=2; scene.add(s); d.sign=s;
+}
+
+// ───────────── assets ─────────────
+const loader = new THREE.GLTFLoader();
+const load = url => new Promise((res,rej)=>loader.load(url,res,undefined,rej));
+const FURN = 'models/kenney/furniture/', CHAR = 'models/kenney/chars/';
+const PROTO = {};
+const FS = 2.2; // furniture scale
+async function loadFurniture(names){
+  await Promise.all(names.map(async n=>{
+    const g = await load(FURN+n+'.glb'); const m=g.scene;
+    m.scale.setScalar(FS);
+    const b=new THREE.Box3().setFromObject(m), c=b.getCenter(new THREE.Vector3());
+    m.position.set(-c.x,-b.min.y,-c.z);
+    const holder=new THREE.Group(); holder.add(m);
+    holder.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.material=o.material.clone(); const hsl={}; o.material.color.getHSL(hsl); o.material.color.setHSL(.62, hsl.s*.15, Math.min(.7,.2+hsl.l*.55)); } });
+    PROTO[n]=holder;
+  }));
+}
+function place(n, x, z, rotDeg=0, y=0, s=1){
+  const o=PROTO[n].clone(true); o.position.set(x,y,z); o.rotation.y=rotDeg*Math.PI/180; o.scale.setScalar(s); scene.add(o); return o;
+}
+
+// stations: where an agent stands + which way it faces (deg, 0 = +z)
+function station(d, dx, dz, face){ return {pos:new THREE.Vector3(D[d].cx+dx,0,D[d].cz+dz), face:face*Math.PI/180, room:d}; }
+const S = {};
+let boardTex, boardCanvas;
+function furnish(){
+  const back = d => D[d].top ? D[d].z0+1.6 : D[d].z1-1.6;   // near back wall
+  const faceBack = d => D[d].top ? 180 : 0;
+  // HQ
+  { const d=D.hq, z=back('hq');
+    place('deskCorner', d.cx-3, d.cz-1, 0); place('chairDesk', d.cx-3, d.cz+.4, 180);
+    place('computerScreen', d.cx-3.2, d.cz-1.4, 0, .84);
+    place('loungeDesignChair', d.cx+3.5, d.cz+1.5, -135); place('pottedPlant', d.x0+1.3, d.z0+1.3);
+    place('rugRectangle', d.cx, d.cz+1.5, 0);
+    // task board (data surface)
+    boardCanvas=document.createElement('canvas'); boardCanvas.width=640; boardCanvas.height=360;
+    boardTex=new THREE.CanvasTexture(boardCanvas); boardTex.encoding=THREE.sRGBEncoding;
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(5.4,3.1,.2), new THREE.MeshLambertMaterial({color:capC}));
+    frame.position.set(d.cx+2.2,1.9,d.z0+.75); frame.castShadow=true; scene.add(frame);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(5.1,2.85), new THREE.MeshBasicMaterial({map:boardTex}));
+    face.position.set(d.cx+2.2,1.9,d.z0+.86); scene.add(face);
+    S.hqDesk = station('hq',-3,.9,180); S.hqBoard = station('hq',2.2,-2.2,180); S.hqHand = station('hq',-1.2,1.6,-90);
+  }
+  // Research
+  { const d=D.res, z=d.z0+.9;
+    [-4,-1.5,1,3.5].forEach((x,i)=>place(i%2?'bookcaseOpen':'bookcaseClosedWide', d.cx+x, z, 0));
+    place('desk', d.cx, d.cz+1.2, 0); place('computerScreen', d.cx, d.cz+.9, 0, .84); place('chairDesk', d.cx, d.cz+2.2, 180);
+    place('books', d.cx+4.5, d.cz+1, 30); place('lampRoundFloor', d.x1-1.4, d.cz-1);
+    S.resShelfA = station('res',-2.7,-2.2,180); S.resShelfB = station('res',2.2,-2.2,180); S.resDesk = station('res',0,2.4,180);
+  }
+  // Planning
+  { const d=D.plan;
+    const wb=new THREE.Mesh(new THREE.BoxGeometry(6,2.6,.15), new THREE.MeshLambertMaterial({color:toColor('oklch(0.28 0.02 240)')}));
+    wb.position.set(d.cx,1.8,d.z0+.75); wb.castShadow=true; scene.add(wb); D.plan.wall=wb; D.plan.notes=[];
+    place('tableCross', d.cx, d.cz+1.3, 0); place('chair', d.cx-1.4, d.cz+1.3, 90); place('chair', d.cx+1.4, d.cz+1.3, -90);
+    place('plantSmall2', d.cx+.2, d.cz+1.3, 0, .84); place('pottedPlant', d.x1-1.3, d.z0+1.3);
+    S.planBoard = station('plan',0,-2.6,180); S.planTable = station('plan',-1.4,2.6,180);
+  }
+  // Engineering
+  { const d=D.eng; D.eng.screens=[];
+    [[-3.2,-1.5],[1.2,-1.5],[-3.2,2],[1.2,2]].forEach(([x,z])=>{
+      place('desk', d.cx+x, d.cz+z, 180); const sc=place('computerScreen', d.cx+x+.3, d.cz+z+.25, 180, .84);
+      place('laptop', d.cx+x-.5, d.cz+z+.1, 200, .84); place('chairDesk', d.cx+x, d.cz+z-1, 0); D.eng.screens.push(sc);
+    });
+    place('kitchenCoffeeMachine', d.x1-1.4, d.z1-1.4, 180); place('plantSmall1', d.x0+1.3, d.z1-1.4);
+    S.engA = station('eng',-3.2,-2.5,0); S.engB = station('eng',1.2,-2.5,0); S.engC = station('eng',-3.2,1,0);
+  }
+  // QA Lab
+  { const d=D.qa;
+    [-3,1.5].forEach(x=>{ place('kitchenBar', d.cx+x, d.z1-1.4, 180); place('kitchenBar', d.cx+x+1.6, d.z1-1.4, 180); });
+    place('computerScreen', d.cx-2.2, d.z1-1.6, 180, .9); place('radio', d.cx+2.4, d.z1-1.6, 180, .9);
+    place('televisionModern', d.cx+4.5, d.cz-1.5, -90);
+    place('kitchenMicrowave', d.cx-3.6, d.z1-1.6, 180, .9);
+    // status lamp: shape + glyph, not only color
+    D.qa.lamp = makeSprite(()=>{}, 120, 120, 1.2); D.qa.lamp.position.set(d.cx+4.5, 3.3, d.cz-1.5); scene.add(D.qa.lamp); setLamp(null);
+    S.qaBench = station('qa',-2.2,2.4,0); S.qaBench2 = station('qa',2.4,2.4,0); S.qaTv = station('qa',3,-1.5,90);
+  }
+  // Review
+  { const d=D.rev;
+    place('desk', d.cx, d.cz-.4, 0); place('computerScreen', d.cx-.3, d.cz-.7, 0, .84); place('chairDesk', d.cx, d.cz+.7, 180);
+    place('bookcaseClosedDoors', d.cx-4, d.z1-1, 180); place('bookcaseClosedDoors', d.cx+4, d.z1-1, 180);
+    place('lampSquareFloor', d.x0+1.4, d.z0+1.4); place('books', d.cx+.8, d.cz-.5, 0, .84);
+    S.revDesk = station('rev',0,1,180); S.revShelf = station('rev',-4,2.6,0);
+  }
+  // Lounge
+  { const L=LOUNGE;
+    place('rugRound', L.cx, L.cz, 0, .01, 1.6); [-2.4,-.8,.8,2.4].forEach(z=>place('kitchenBar', L.x0+2.2, L.cz+z+4.8, 90)); [-1.6,0,1.6].forEach(z=>place('stoolBar', L.x0+3.4, L.cz+z+4.8, 0));
+    place('loungeSofaLong', L.cx+2.8, L.cz-2, -90); place('loungeSofa', L.cx+2.8, L.cz+2.2, -90);
+    place('tableCoffee', L.cx, L.cz, 90); place('loungeChairRelax', L.cx-2.5, L.cz-3.5, 30); place('loungeChairRelax', L.cx-2.5, L.cz+3.5, 150);
+    place('kitchenCoffeeMachine', L.x1-1.4, L.z0+1.2, -90); place('pottedPlant', L.x1-1.4, L.z1-1.3); place('pottedPlant', L.x0+1.4, L.z0+1.3);
+    place('bookcaseOpenLow', L.cx, L.z1-.8, 180);
+    const s=makeSprite((g,w,h)=>{ g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(0,0,w,h,8); g.fill(); g.fillStyle=cssHex('--ink'); g.font='28px Silkscreen'; g.textBaseline='middle'; g.fillText('☕ CANTINA',16,h/2-2); }, 220, 52, 1.1);
+    s.position.set(L.cx, 2.6, L.z0+.3); scene.add(s);
+  }
+  DEPTS.forEach(signFor);
+}
+const seatsLounge = [[1.2,-2.6],[1.2,-1],[1.2,2],[1.2,3.4],[-1.8,-3],[-1.8,3]].map(([x,z])=>({pos:new THREE.Vector3(LOUNGE.cx+x,0,LOUNGE.cz+z), face:Math.PI/2, room:'lounge'}));
+
+function setLamp(state){
+  const L=D.qa.lamp; if(!L) return;
+  const c=L.userData.canvas, g=c.getContext('2d'); g.clearRect(0,0,120,120);
+  const col = state==='pass'?cssHex('--ok'):state==='fail'?cssHex('--bad'):cssHex('--ink-3');
+  g.fillStyle=cssHex('--paper'); g.beginPath(); g.arc(60,60,54,0,7); g.fill();
+  g.lineWidth=10; g.strokeStyle=col; g.stroke();
+  g.fillStyle=col; g.font='bold 54px "IBM Plex Mono"'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText(state==='pass'?'✓':state==='fail'?'✕':'·',60,64);
+  L.material.map.needsUpdate=true;
+}
+
+// ───────────── agents ─────────────
+const TEAM = [
+  {name:'main',     dept:'hq',   model:'character-h', look:'yoda',    role:'ปรมาจารย์ · สั่งงาน'},
+  {name:'Explore',  dept:'res',  model:null,          look:'r2',      role:'ดรอยด์ · สืบค้น'},
+  {name:'Plan',     dept:'plan', model:'character-e', look:'gold',    role:'ดรอยด์ล่าม · วางแผน'},
+  {name:'general',  dept:'eng',  model:'character-k', look:'luke',    role:'เจได · เขียนโค้ด'},
+  {name:'tester',   dept:'qa',   model:'character-n', look:'trooper', role:'ทหารเกราะขาว · ทดสอบ'},
+  {name:'reviewer', dept:'rev',  model:'character-q', look:'vader',   role:'ลอร์ดซิธ · ตรวจงาน'},
+];
+const agents=[];
+const ALIAS = { Idle:[/^idle$/i,/idle/i,/stand/i], Walk:[/^walk$/i,/walk/i,/run/i], Work:[/interact-right/i,/interact/i,/attack/i,/punch/i,/type/i],
+  Pick:[/pick-up/i,/pick/i,/interact/i], Yes:[/emote-yes/i,/yes/i,/nod/i,/cheer/i], No:[/emote-no/i,/no\b/i,/shake/i], Sit:[/^sit$/i,/sit/i] };
+function buildSkin(root, clips){
+  const mixer = clips.length? new THREE.AnimationMixer(root):null, actions={}, alias={};
+  clips.forEach(c=>actions[c.name]=mixer.clipAction(c));
+  for(const k in ALIAS) alias[k]=(ALIAS[k].map(r=>clips.find(c=>r.test(c.name))).find(Boolean)||{}).name||null;
+  if(!alias.Idle && clips.length) alias.Idle=clips[0].name;
+  if(alias.Idle) actions[alias.Idle].play();
+  return {root,mixer,actions,alias};
+}
+function normalize(model, height){
+  const b=new THREE.Box3().setFromObject(model), sz=b.getSize(new THREE.Vector3());
+  model.scale.multiplyScalar(height/(sz.y||1));
+  b.setFromObject(model); const c=b.getCenter(new THREE.Vector3());
+  model.position.x-=c.x; model.position.z-=c.z; model.position.y-=b.min.y;
+  model.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.frustumCulled=false; } });
+}
+function play(a, name, once=false){
+  const sk=a.skin; if(!sk.mixer){ a.anim=name; return; }
+  const clip = sk.alias[name]||sk.alias.Idle; const next=sk.actions[clip]; if(!next) return;
+  const prev = a.curAction;
+  if(prev===next && !once) return;
+  next.reset(); next.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat); next.clampWhenFinished=once;
+  next.fadeIn(.2).play(); if(prev && prev!==next) prev.fadeOut(.2);
+  a.curAction=next; a.anim=name;
+}
+function badge(a){
+  const s = makeSprite(()=>{}, 360, 64, .85); s.position.y = 2.75; s.renderOrder=3; a.g.add(s); a.badge=s; drawBadge(a);
+}
+function drawBadge(a){
+  const c=a.badge.userData.canvas, g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
+  const st=a.state;
+  g.font='500 30px "IBM Plex Sans Thai"'; const txt=`${a.name}  ${st.g==='z'?'·':st.g} ${st.short}`; const w=Math.min(c.width, g.measureText(txt).width+34);
+  const x=(c.width-w)/2;
+  g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(x,4,w,54,10); g.fill();
+  g.lineWidth=3; g.strokeStyle = st.tone==='bad'?cssHex('--bad'):st.tone==='ok'?cssHex('--ok'):cssHex(D[a.dept].col); g.stroke();
+  g.fillStyle=cssHex('--ink'); g.textBaseline='middle'; g.fillText(txt,x+17,33);
+  a.badge.material.map.needsUpdate=true;
+  a.badge.material.opacity = st.idle ? .7 : 1;
+}
+function setState(a, g, short, long, tone){
+  a.state={g, short, long:long||short, tone, idle: g==='z'}; drawBadge(a); renderTeam();
+}
+const BONES=['head','torso','arm-left','arm-right','leg-left','leg-right'];
+const boneOf = o => { while(o){ if(BONES.includes(o.name)) return o.name; o=o.parent; } return null; };
+function localBox(node){
+  node.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(node.matrixWorld).invert(), b=new THREE.Box3();
+  node.traverse(o=>{ if(o.isMesh && boneOf(o)===node.name){ o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv)); } });
+  return {b, size:b.getSize(new THREE.Vector3()), c:b.getCenter(new THREE.Vector3())};
+}
+const MAT = (c,o={}) => new THREE.MeshStandardMaterial({color:toColor(c), roughness:.6, metalness:0, ...o});
+function blk(parent, mat, sx,sy,sz, x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat); m.position.set(x,y,z); m.castShadow=true; parent.add(m); return m; }
+function paint(root, parts){ root.traverse(o=>{ if(!o.isMesh) return; const p=parts[boneOf(o)]||parts['*']; if(!p) return; o.material=o.material.clone(); if(p.keep){ o.material.color.multiply(toColor(p.c)); } else { o.material.map=null; o.material.color.copy(toColor(p.c)); } if(p.metal!==undefined){ const m=new THREE.MeshStandardMaterial({color:o.material.color, map:o.material.map, metalness:p.metal, roughness:.35, emissive:o.material.color.clone().multiplyScalar(.12)}); o.material=m; } o.material.needsUpdate=true; }); }
+function saber(a, root, color){
+  const arm=root.getObjectByName('arm-right'); if(!arm) return; const {b,size}=localBox(arm);
+  const g=new THREE.Group(); g.position.set(b.getCenter(new THREE.Vector3()).x, b.min.y, b.getCenter(new THREE.Vector3()).z+size.z*.2);
+  blk(g, MAT('oklch(0.45 0.01 260)',{metalness:.7,roughness:.3}), size.x*.35,size.y*.45,size.x*.35, 0,-size.y*.1,0);
+  const blade=new THREE.Mesh(new THREE.CylinderGeometry(size.x*.12,size.x*.12,size.y*2.6,10), new THREE.MeshBasicMaterial({color:toColor(color)}));
+  blade.position.y=-size.y*1.4; g.add(blade);
+  const glow=new THREE.Mesh(new THREE.CylinderGeometry(size.x*.28,size.x*.28,size.y*2.7,10), new THREE.MeshBasicMaterial({color:toColor(color),transparent:true,opacity:.28,depthWrite:false}));
+  glow.position.y=-size.y*1.4; g.add(glow);
+  g.rotation.x=-1.2; g.visible=false; arm.add(g); a.saber=g;
+}
+function dress(a, root){
+  const head=root.getObjectByName('head'), torso=root.getObjectByName('torso');
+  const H=head?localBox(head):null, T=torso?localBox(torso):null;
+  const front = H ? H.c.z+H.size.z/2 : 0;
+  switch(a.look){
+    case 'yoda': {
+      paint(root,{head:{c:'oklch(0.7 0.11 135)'}, torso:{c:'oklch(0.55 0.05 70)'}, 'arm-left':{c:'oklch(0.55 0.05 70)'}, 'arm-right':{c:'oklch(0.55 0.05 70)'}, 'leg-left':{c:'oklch(0.48 0.045 65)'}, 'leg-right':{c:'oklch(0.48 0.045 65)'}});
+      const skin=MAT('oklch(0.7 0.11 135)'), eye=MAT('oklch(0.25 0.02 80)');
+      [-1,1].forEach(sd=>{ const e=blk(head,skin,H.size.x*.75,H.size.y*.18,H.size.z*.25, H.c.x+sd*H.size.x*.78,H.c.y+H.size.y*.12,H.c.z); e.rotation.z=sd*.25;
+        blk(head,eye,H.size.x*.14,H.size.y*.12,.02, H.c.x+sd*H.size.x*.2,H.c.y+H.size.y*.05,front+.01); });
+      const stick=root.getObjectByName('arm-left'); if(stick){ const L=localBox(stick); blk(stick,MAT('oklch(0.42 0.05 60)'),L.size.x*.18,L.size.y*1.6,L.size.x*.18, L.c.x,L.b.min.y,L.c.z+L.size.z*.6); }
+      break; }
+    case 'gold': {
+      paint(root,{'*':{c:'oklch(0.86 0.14 88)', metal:.25}});
+      const eye=MAT('oklch(0.9 0.15 95)',{emissive:toColor('oklch(0.7 0.15 85)')});
+      [-1,1].forEach(sd=>blk(head,eye,H.size.x*.16,H.size.y*.1,.03, H.c.x+sd*H.size.x*.22,H.c.y+H.size.y*.08,front+.01));
+      break; }
+    case 'luke': {
+      paint(root,{head:{keep:true,c:'oklch(1 0 0)'}, torso:{c:'oklch(0.9 0.02 85)'}, 'arm-left':{c:'oklch(0.9 0.02 85)'}, 'arm-right':{c:'oklch(0.9 0.02 85)'}, 'leg-left':{c:'oklch(0.72 0.04 75)'}, 'leg-right':{c:'oklch(0.72 0.04 75)'}});
+      if(T) blk(torso,MAT('oklch(0.32 0.02 60)'),T.size.x*1.02,T.size.y*.12,T.size.z*1.02, T.c.x,T.b.min.y+T.size.y*.2,T.c.z);
+      saber(a, root, 'oklch(0.8 0.13 235)'); break; }
+    case 'trooper': {
+      paint(root,{'*':{c:'oklch(0.95 0.005 260)'}});
+      const w=MAT('oklch(0.96 0.005 260)'), k=MAT('oklch(0.18 0.01 260)');
+      blk(head,w,H.size.x*1.1,H.size.y*1.08,H.size.z*1.1, H.c.x,H.c.y,H.c.z);
+      blk(head,k,H.size.x*.8,H.size.y*.16,.04, H.c.x,H.c.y+H.size.y*.08,H.c.z+H.size.z*.56);
+      blk(head,MAT('oklch(0.55 0.01 260)'),H.size.x*.3,H.size.y*.18,.04, H.c.x,H.c.y-H.size.y*.28,H.c.z+H.size.z*.56);
+      if(T) blk(torso,k,T.size.x*1.02,T.size.y*.1,T.size.z*1.02, T.c.x,T.b.min.y+T.size.y*.18,T.c.z);
+      break; }
+    case 'vader': {
+      paint(root,{'*':{c:'oklch(0.17 0.008 260)'}});
+      const k=MAT('oklch(0.14 0.008 260)',{metalness:.5,roughness:.3}), grey=MAT('oklch(0.42 0.01 260)',{metalness:.6,roughness:.35});
+      blk(head,k,H.size.x*1.14,H.size.y*1.06,H.size.z*1.14, H.c.x,H.c.y+H.size.y*.04,H.c.z);
+      blk(head,k,H.size.x*1.34,H.size.y*.18,H.size.z*1.3, H.c.x,H.c.y-H.size.y*.42,H.c.z);
+      blk(head,grey,H.size.x*.34,H.size.y*.3,.04, H.c.x,H.c.y-H.size.y*.22,H.c.z+H.size.z*.58);
+      [-1,1].forEach(sd=>blk(head,MAT('oklch(0.1 0.01 260)'),H.size.x*.26,H.size.y*.16,.04, H.c.x+sd*H.size.x*.22,H.c.y+H.size.y*.1,H.c.z+H.size.z*.58));
+      if(T){ const cape=blk(torso,MAT('oklch(0.13 0.008 260)'),T.size.x*1.5,T.size.y*2.3,T.size.z*.12, T.c.x,T.b.max.y-T.size.y*1.1,T.b.min.z-T.size.z*.1);
+        blk(torso,MAT('oklch(0.4 0.01 260)'),T.size.x*.4,T.size.y*.25,.04, T.c.x,T.c.y+T.size.y*.1,T.b.max.z+.02);
+        [0,1,2].forEach(i=>blk(torso,new THREE.MeshBasicMaterial({color:toColor(['oklch(0.65 0.2 25)','oklch(0.75 0.15 150)','oklch(0.7 0.12 240)'][i])}),T.size.x*.07,T.size.y*.06,.03, T.c.x-T.size.x*.1+i*T.size.x*.1,T.c.y+T.size.y*.12,T.b.max.z+.05)); }
+      saber(a, root, 'oklch(0.62 0.24 27)'); break; }
+  }
+}
+function buildR2(){
+  const g=new THREE.Group(), w=MAT('oklch(0.93 0.005 260)'), b=MAT('oklch(0.55 0.15 255)'), m=MAT('oklch(0.75 0.01 260)',{metalness:.8,roughness:.3});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.85,16),w); body.position.y=.75; body.castShadow=true; g.add(body);
+  [0,1.6,3.2,4.8].forEach(t=>{ const p=blk(g,b,.16,.3,.03, Math.sin(t)*.42,.8,Math.cos(t)*.42); p.rotation.y=t; });
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(.42,16,10,0,Math.PI*2,0,Math.PI/2),m); dome.position.y=1.18; dome.castShadow=true; g.add(dome);
+  blk(g,b,.18,.12,.08, 0,1.38,.36); const eye=blk(g,new THREE.MeshBasicMaterial({color:0x111827}),.12,.12,.06, .14,1.3,.38);
+  [-1,1].forEach(sd=>{ blk(g,w,.14,.95,.22, sd*.5,.55,0); blk(g,m,.22,.12,.34, sd*.5,.06,0); });
+  blk(g,m,.18,.18,.24, 0,.16,0);
+  const scan=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,20,1,true), new THREE.MeshBasicMaterial({color:toColor('oklch(0.75 0.12 235)'),transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}));
+  scan.rotation.x=-Math.PI/2; scan.position.set(.1,1.3,1.4); scan.visible=false; g.add(scan); g.userData.scan=scan;
+  return g;
+}
+async function makeAgent(def, i){
+  const gltf = def.model ? await load(CHAR+def.model+'.glb') : {scene:buildR2(), animations:[]};
+  const root = def.model ? THREE.SkeletonUtils.clone(gltf.scene) : gltf.scene;
+  if(def.model) normalize(root, def.look==='yoda'?1.15:1.9);
+  const g=new THREE.Group(); const holder=new THREE.Group(); holder.add(root); g.add(holder); scene.add(g);
+  const paper=new THREE.Mesh(new THREE.BoxGeometry(.32,.04,.42), new THREE.MeshLambertMaterial({color:toColor('oklch(0.97 0.01 90)')}));
+  paper.position.set(.28,1.0,.25); paper.rotation.x=-.4; paper.visible=false; paper.castShadow=true; g.add(paper);
+  const sk = buildSkin(root, gltf.animations); sk.holder=holder;
+  const a0={look:def.look}; if(def.model) dress(a0, root); else a0.scan=root.userData.scan;
+  const a={...def, saber:a0.saber, scan:a0.scan, i, g, paper, skins:{base:sk}, skin:sk, plan:[], act:null, room:'lounge', state:{g:'z',short:'พัก',long:def.dept==='hq'?'ว่าง':'พักที่ cantina',idle:true}};
+  a.home = def.dept==='hq' ? S.hqDesk : seatsLounge[i-1];
+  a.room = a.home.room; g.position.copy(a.home.pos); g.rotation.y=a.home.face;
+  badge(a); play(a, def.dept==='hq'?'Idle':'Sit'); agents.push(a); return a;
+}
+const byName = n => agents.find(a=>a.name===n);
+
+// ───────────── movement (waypoints through doors and the atrium) ─────────────
+function route(from, to){
+  if(from===to) return [];
+  const pts=[]; const A=D[from], B=D[to];
+  pts.push(A.doorIn.clone(), A.doorOut.clone());
+  const ax = from==='lounge' ? A.doorOut.x : A.doorOut.x, bx = B.doorOut.x;
+  pts.push(new THREE.Vector3(ax,0,ATRIUM_Z), new THREE.Vector3(bx,0,ATRIUM_Z));
+  pts.push(B.doorOut.clone(), B.doorIn.clone());
+  return pts;
+}
+function go(a, st){ a.plan.push({type:'go', st}); }
+function work(a, st, g, short, long, dur, anim='Work', fx){ go(a, st); a.plan.push({type:'work', g, short, long, dur, anim, fx}); }
+function call(a, fn){ a.plan.push({type:'call', fn}); }
+function wait(a, dur, anim){ a.plan.push({type:'wait', dur, anim}); }
+const WALK = 3.2;
+function begin(a, s){
+  a.act=s; a.t=0;
+  if(s.type==='go'){
+    s.path = [...route(a.room, s.st.room), s.st.pos.clone()];
+    play(a,'Walk');
+  }
+  if(a.saber) a.saber.visible = s.type==='work' && s.anim==='Work';
+  if(a.scan) a.scan.visible = s.type==='work' && (s.g==='⌕'||s.g==='▤');
+  if(s.type==='go'){} else if(s.type==='work'){
+    a.g.rotation.y = s.st ? s.st.face : a.g.rotation.y;
+    setState(a, s.g, s.short, s.long); play(a, s.anim); if(s.fx) s.fx(a);
+  } else if(s.type==='wait'){ if(s.anim) play(a, s.anim, s.anim==='Yes'||s.anim==='No'||s.anim==='Pick'); }
+  else if(s.type==='call'){ s.fn(a); a.act=null; }
+}
+function tick(a, dt){
+  if(!a.act){ if(a.plan.length) begin(a, a.plan.shift()); if(!a.act) return; }
+  const s=a.act;
+  if(s.type==='go'){
+    const p=s.path[0];
+    const d=p.clone().sub(a.g.position); d.y=0; const dist=d.length();
+    if(dist<.05){ s.path.shift(); if(!s.path.length){ a.room=s.st.room; a.g.rotation.y=s.st.face; play(a,'Idle'); a.act=null; } return; }
+    d.normalize(); a.g.position.addScaledVector(d, Math.min(dist, WALK*dt));
+    const want=Math.atan2(d.x,d.z); let diff=want-a.g.rotation.y; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
+    a.g.rotation.y += REDUCED ? diff : diff*Math.min(1,dt*12);
+    if(!a.skin.mixer && !REDUCED) a.skin.holder.position.y=Math.abs(Math.sin(performance.now()/120))*.12;
+  } else if(s.type==='work' || s.type==='wait'){
+    a.t+=dt; if(a.t>=s.dur) a.act=null;
+  }
+}
+// the work verb's station should be set as "st" for facing
+function workAt(a, st, g, short, long, dur, anim, fx){ go(a, st); a.plan.push({type:'work', st, g, short, long, dur, anim:anim||'Work', fx}); }
+
+// ───────────── station effects (quiet, state-bearing) ─────────────
+const glows=[];
+function pulse(obj, color){ obj.traverse(o=>{ if(o.isMesh && o.material && o.material.emissive){ o.material=o.material.clone(); glows.push({m:o.material, c:new THREE.Color(color), t:1}); } }); }
+const fx = {
+  screen: list => a => { const sc=list[Math.floor(Math.random()*list.length)]; pulse(sc, D[a.dept].color); },
+  note: a => {
+    const P=D.plan, n=P.notes.length; if(n>=12){ P.notes.forEach(o=>scene.remove(o)); P.notes.length=0; }
+    const k=P.notes.length, cols=['oklch(0.9 0.09 95)','oklch(0.88 0.06 350)','oklch(0.88 0.07 150)','oklch(0.87 0.05 240)'];
+    const m=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.04), new THREE.MeshLambertMaterial({color:toColor(cols[k%4])}));
+    m.position.set(P.wall.position.x-2.3+(k%6)*.92, P.wall.position.y+.55-Math.floor(k/6)*.95, P.wall.position.z+.1);
+    m.rotation.z=(rnd(k,3)-.5)*.12; scene.add(m); P.notes.push(m);
+  },
+};
+
+// ───────────── task board (HQ) ─────────────
+function drawBoard(feat){
+  const g=boardCanvas.getContext('2d'), W=640, H=360;
+  g.fillStyle=cssHex('--paper'); g.fillRect(0,0,W,H);
+  g.fillStyle=cssHex('--ink'); g.font='24px Silkscreen'; g.fillText('TASK', 28, 48);
+  g.font='600 30px "IBM Plex Sans Thai"'; g.fillText(feat?feat.name:'รองาน', 120, 50);
+  g.fillStyle=cssHex('--rule'); g.fillRect(28,70,W-56,2);
+  (feat?feat.todo:[]).forEach((t,i)=>{
+    const y=112+i*48;
+    const mark = t.state==='done'?'✓':t.state==='doing'?'▸':t.state==='fail'?'✕':'○';
+    g.fillStyle = t.state==='done'?cssHex('--ok'):t.state==='fail'?cssHex('--bad'):t.state==='doing'?cssHex('--ink'):cssHex('--ink-3');
+    g.font='bold 30px "IBM Plex Mono"'; g.fillText(mark, 36, y);
+    g.font=(t.state==='doing'?'600 ':'400 ')+'26px "IBM Plex Sans Thai"'; g.fillText(t.label, 80, y);
+    g.font='20px Silkscreen'; g.fillStyle=cssHex(D[t.dept].col); g.fillText(D[t.dept].name, 420, y);
+  });
+  boardTex.needsUpdate=true;
+}
+
+// ───────────── UI ─────────────
+const fmt = d => d.toTimeString().slice(0,5);
+const nameHTML = a => `<b>${a.name}</b>`;
+function log(html){
+  const li=document.createElement('li'); li.innerHTML=`<time>${fmt(new Date())}</time><div>${html}</div>`;
+  $('log').prepend(li); while($('log').children.length>80) $('log').lastChild.remove();
+}
+let selected=null;
+function renderTeam(){
+  $('team').innerHTML = agents.map(a=>{
+    const st=a.state;
+    return `<li data-n="${a.name}" class="${selected===a?'sel':''}" title="${a.role}">
+      <div class="av" style="background:${cssHex(D[a.dept].col)}">${D[a.dept].glyph}</div>
+      <div><div class="who"><b>${a.name}</b><span>${a.role}${a.skins.custom?' · โมเดลของคุณ':''}</span></div>
+      <div class="doing"><span class="g">${st.g==='z'?'–':st.g}</span><span class="t">${st.long}</span></div></div></li>`;
+  }).join('');
+  [...$('team').children].forEach(li=>li.onclick=()=>{ const a=byName(li.dataset.n); selected = selected===a?null:a; renderTeam(); });
+}
+function renderSteps(feat){
+  $('featName').textContent = feat ? feat.name : 'รองาน';
+  $('steps').innerHTML = feat ? feat.todo.map((t,i)=>{
+    const g = t.state==='done'?'✓':t.state==='doing'?'▸':t.state==='fail'?'✕':'○';
+    return `${i?'<span class="sep">›</span>':''}<li class="${t.state}"><span class="g">${g}</span>${D[t.dept].th}</li>`; }).join('') : '';
+}
+
+// ───────────── orchestration ─────────────
+const FEATURES = [
+  {name:'ระบบ login', files:['src/auth/session.ts','src/routes/login.tsx','src/api/user.ts']},
+  {name:'ปุ่ม export CSV', files:['src/table/export.ts','src/table/Toolbar.tsx','src/lib/csv.ts']},
+  {name:'โหมดมืด', files:['src/theme/tokens.css','src/theme/useTheme.ts','src/App.tsx']},
+  {name:'แจ้งเตือนอีเมล', files:['src/notify/mailer.ts','src/notify/templates.ts','src/jobs/queue.ts']},
+];
+let fi=0, feat=null;
+const STAGES = [
+  {dept:'res', agent:'Explore', label:'สืบค้นโค้ดที่เกี่ยวข้อง', job:(a,f)=>{
+      workAt(a,S.resShelfA,'⌕','Grep',`Grep "${f.name}" ใน src/`,1.8);
+      workAt(a,S.resShelfB,'⌕','Glob','Glob src/**/*.ts',1.4);
+      f.files.forEach(p=>workAt(a,S.resDesk,'▤','Read',`Read <code>${p}</code>`,1.1)); },
+    report:f=>`บี๊บ บู๊ป: เจอ ${f.files.length} ไฟล์`},
+  {dept:'plan', agent:'Plan', label:'วางแผนการแก้', job:(a,f)=>{
+      workAt(a,S.planTable,'…','คิด','อ่านผลสืบค้นแล้ววางแผน',1.6,'Idle');
+      ['แยก logic','แก้ UI','เพิ่มเทสต์'].forEach((s,i)=>workAt(a,S.planBoard,'▦',`ขั้น ${i+1}`,`เขียนแผนขั้นที่ ${i+1}: ${s}`,1.2,'Work',fx.note)); },
+    report:()=>'แผน 3 ขั้นพร้อม'},
+  {dept:'eng', agent:'general', label:'เขียนโค้ด', job:(a,f)=>{
+      [S.engA,S.engB,S.engC].forEach((st,i)=>workAt(a,st,'✎',i===2?'Write':'Edit',`${i===2?'Write':'Edit'} <code>${f.files[i]}</code>`,1.8,'Work',fx.screen(D.eng.screens))); },
+    report:f=>f.fixing?'แก้เทสต์ที่พังแล้ว':'แก้ 3 ไฟล์เรียบร้อย'},
+  {dept:'qa', agent:'tester', label:'รันเทสต์', job:(a,f)=>{
+      workAt(a,S.qaBench,'▶','test','Bash <code>npm test</code>',2,'Work',()=>setLamp(null));
+      workAt(a,S.qaBench2,'▶','e2e','Bash <code>npm run e2e</code>',1.6);
+      workAt(a,S.qaTv,'▤','ผลเทสต์','อ่านผลเทสต์',1,'Idle',()=>setLamp(f.pass?'pass':'fail')); },
+    report:f=>f.pass?'ผ่าน 24/24':'ไม่ผ่าน 2 เคส'},
+  {dept:'rev', agent:'reviewer', label:'review โค้ด', job:(a,f)=>{
+      workAt(a,S.revShelf,'▤','diff','เปิด diff',1.2,'Pick');
+      workAt(a,S.revDesk,'✓','review','ตรวจ diff ทีละไฟล์',2.4); },
+    report:()=>'อนุมัติ. ไม่ผิดหวังอีกแล้ว'},
+];
+function newFeature(){
+  const base=FEATURES[fi++%FEATURES.length];
+  feat={...base, stage:0, pass:false, fixing:false, todo:STAGES.map(s=>({label:s.label, dept:s.dept, state:'todo'}))};
+  drawBoard(feat); renderSteps(feat);
+  log(`<span class="k">USER</span> ขอ "${feat.name}"`);
+  const m=byName('main');
+  workAt(m,S.hqBoard,'◆','แตกงาน',`แตก "${feat.name}" เป็น ${STAGES.length} ขั้น`,2);
+  call(m,dispatch);
+}
+function dispatch(){
+  const st=STAGES[feat.stage], m=byName('main'), b=byName(st.agent);
+  feat.todo[feat.stage].state='doing'; drawBoard(feat); renderSteps(feat);
+  if(st.dept==='qa') feat.pass = feat.fixing || Math.random()>.35;
+  go(m,S.hqDesk); call(m,()=>{ setState(m,'…','รอ',`รอ ${b.name} มารับงาน`); play(m,'Idle'); });
+  // b walks over to HQ to collect the brief
+  setState(b,'→','ไป HQ',`เดินไปรับงานที่ HQ`);
+  go(b,S.hqHand);
+  call(b,()=>{
+    play(m,'Work',true); setState(m,'◆','สั่งงาน',`สั่ง ${b.name}: ${st.label}`);
+    log(`${nameHTML(m)} → ${nameHTML(b)} · ${st.label}`);
+  });
+  wait(b,.9,'Pick');
+  call(b,()=>{ b.paper.visible=true; setState(b,'▤','รับงาน',st.label); setState(m,'…','รอ',`รอผลจาก ${b.name}`); });
+  call(b,()=>{ b.paper.visible=false; st.job(b,feat); go(b,S.hqHand); call(b,()=>handBack(st,b)); });
+}
+function handBack(st,b){
+  const m=byName('main'), msg=st.report(feat), bad = st.dept==='qa' && !feat.pass;
+  b.paper.visible=true; setState(b, bad?'✕':'✓', bad?'ไม่ผ่าน':'เสร็จ', msg, bad?'bad':'ok');
+  play(m,'Work',true);
+  log(`${nameHTML(b)} → ${nameHTML(m)} · ${bad?'<span class="k" style="color:var(--bad)">FAIL</span>':'<span class="k" style="color:var(--ok)">DONE</span>'} ${msg}`);
+  wait(b,.9, bad?'No':'Yes');
+  call(b,()=>{ b.paper.visible=false; setState(b,'z','พัก','พักที่ cantina'); go(b,b.home); call(b,()=>play(b,'Sit')); });
+  if(bad) blaster(b);
+  if(bad){
+    feat.todo[3].state='fail'; feat.todo[2].state='todo'; feat.fixing=true; feat.stage=2; drawBoard(feat); renderSteps(feat);
+    m.plan.push({type:'wait',dur:.8,anim:'No'}); call(m,dispatch); return;
+  }
+  feat.todo[feat.stage].state='done'; drawBoard(feat); renderSteps(feat); feat.stage++;
+  if(feat.stage<STAGES.length){ wait(m,.6); call(m,dispatch); return; }
+  workAt(m,S.hqBoard,'✓','ส่งงาน',`ส่ง "${feat.name}" ให้ user`,1.6,'Yes');
+  call(m,()=>{ log(`<span class="k" style="color:var(--ok)">SHIPPED</span> "${feat.name}"${feat.fixing?' · แก้ 1 รอบ':''}`); setState(m,'z','ว่าง','รองานถัดไป'); setLamp(null); });
+  go(m,S.hqDesk); wait(m,3); call(m,newFeature);
+}
+
+// blaster bolt that misses, only on failed tests
+const bolts=[];
+function blaster(a){ if(REDUCED) return; for(let k=0;k<3;k++) setTimeout(()=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,.7),new THREE.MeshBasicMaterial({color:toColor('oklch(0.66 0.22 27)')}));
+  const dir=new THREE.Vector3(Math.sin(a.g.rotation.y+.6*(Math.random()-.5)),0,Math.cos(a.g.rotation.y+.6*(Math.random()-.5))).normalize();
+  m.position.copy(a.g.position).add(new THREE.Vector3(0,1.1,0)); m.lookAt(m.position.clone().add(dir)); scene.add(m); bolts.push({m,dir,t:0}); }, k*180); }
+// ───────────── custom skins: models/skins.json or drag & drop ─────────────
+function useCustom(a, gltf, cfg={}, src=''){
+  if(a.skins.custom) a.g.remove(a.skins.custom.holder);
+  const root=gltf.scene; normalize(root, cfg.height||1.55); root.rotation.y=(cfg.rotationY||0)*Math.PI/180;
+  const holder=new THREE.Group(); holder.add(root); a.g.add(holder);
+  const sk=buildSkin(root, gltf.animations||[]); sk.holder=holder;
+  if(cfg.anims) for(const k in cfg.anims) if(sk.actions[cfg.anims[k]]) sk.alias[k]=cfg.anims[k];
+  a.skins.base.holder.visible=false; a.skins.custom=sk; a.skin=sk; a.curAction=null; play(a, a.anim||'Idle');
+  log(`${nameHTML(a)} ใช้โมเดล <code>${src}</code>${sk.mixer?'':' (ไม่มีแอนิเมชัน)'}`); renderTeam();
+}
+async function loadSkins(){
+  try{ const r=await fetch('models/skins.json',{cache:'no-store'}); if(!r.ok) return; const map=await r.json();
+    for(const n in map){ const a=byName(n), c=map[n]; if(a&&c&&c.file) try{ useCustom(a, await load('models/'+c.file), c, c.file); }catch(e){ log(`โหลด <code>${c.file}</code> ไม่ได้`); } }
+  }catch(e){}
+}
+let dropTo=null;
+addEventListener('dragover',e=>{ e.preventDefault(); const li=e.target.closest&&e.target.closest('.team li'); [...$('team').children].forEach(x=>x.classList.toggle('drop',x===li)); dropTo=li?byName(li.dataset.n):selected; });
+addEventListener('dragleave',e=>{ if(!e.relatedTarget) [...$('team').children].forEach(x=>x.classList.remove('drop')); });
+addEventListener('drop',e=>{ e.preventDefault(); [...$('team').children].forEach(x=>x.classList.remove('drop'));
+  const f=[...e.dataTransfer.files].find(f=>/\.(glb|gltf)$/i.test(f.name)); const a=dropTo||byName('main');
+  if(!f){ log('รองรับเฉพาะไฟล์ .glb'); return; }
+  load(URL.createObjectURL(f)).then(g=>useCustom(a,g,{},f.name)).catch(()=>log(`เปิด <code>${f.name}</code> ไม่ได้`)); });
+
+// ───────────── controls ─────────────
+let paused=false, speed=1;
+$('pause').onclick=e=>{ paused=!paused; e.target.setAttribute('aria-pressed',paused); e.target.textContent=paused?'เล่นต่อ':'หยุด'; };
+$('speed').onclick=e=>{ speed = speed===1?2:speed===2?4:1; e.target.textContent=speed+'×'; };
+$('view').onclick=()=>{ selected=null; renderTeam(); homeView(); };
+function resize(){
+  const w=stage.clientWidth, h=stage.clientHeight, asp=w/h, view=Math.max(36, 66/asp);
+  camera.left=-view*asp/2; camera.right=view*asp/2; camera.top=view/2; camera.bottom=-view/2; camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+}
+addEventListener('resize',resize); resize();
+
+// ───────────── boot ─────────────
+const FURN_LIST = ['deskCorner','chairDesk','computerScreen','loungeDesignChair','pottedPlant','rugRectangle','bookcaseOpen','bookcaseClosedWide','desk','books','lampRoundFloor','tableCross','chair','plantSmall2','laptop','kitchenCoffeeMachine','plantSmall1','kitchenBar','radio','televisionModern','kitchenMicrowave','bookcaseClosedDoors','lampSquareFloor','rugRound','loungeSofaLong','loungeSofa','tableCoffee','loungeChairRelax','bookcaseOpenLow','stoolBar'];
+(async function boot(){
+  if(location.protocol==='file:'){
+    $('loading').remove(); const n=$('notice'); n.style.display='block';
+    n.innerHTML='หน้านี้โหลดโมเดลจากโฟลเดอร์ <code>models/</code> จึงต้องเปิดผ่าน local server เช่น <code>python3 -m http.server 8765</code> แล้วเปิด <code>http://localhost:8765/agent-office-voxel.html</code>'; return;
+  }
+  try{
+    await document.fonts.ready;
+    await loadFurniture(FURN_LIST);
+    furnish();
+    for(let i=0;i<TEAM.length;i++) await makeAgent(TEAM[i], i);
+    $('loading').remove(); renderTeam(); drawBoard(null); await loadSkins();
+    log('ออฟฟิศเปิดแล้ว'); setTimeout(newFeature, 900);
+  }catch(e){ console.error(e); $('loading').textContent='โหลดโมเดลไม่สำเร็จ: '+(e.message||e); }
+})();
+
+const clock=new THREE.Clock(), tmp=new THREE.Vector3();
+(function loop(){
+  const raw=Math.min(clock.getDelta(),.05), dt=paused?0:raw*speed;
+  agents.forEach(a=>{ tick(a,dt); Object.values(a.skins).forEach(s=>s.mixer&&s.mixer.update(dt)); });
+  doorTick(raw*speed||0);
+  for(let i=bolts.length-1;i>=0;i--){ const o=bolts[i]; o.t+=dt; o.m.position.addScaledVector(o.dir,dt*28); if(o.t>.5){ scene.remove(o.m); bolts.splice(i,1); } }
+  for(let i=glows.length-1;i>=0;i--){ const g=glows[i]; g.t-=dt*.7; g.m.emissive.copy(g.c).multiplyScalar(Math.max(0,g.t)*.6); if(g.t<=0) glows.splice(i,1); }
+  if(selected){ tmp.copy(selected.g.position).sub(controls.target).multiplyScalar(REDUCED?1:Math.min(1,raw*4)); controls.target.add(tmp); camera.position.add(tmp); }
+  controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

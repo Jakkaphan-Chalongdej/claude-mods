@@ -1,0 +1,7 @@
+.DS_Store
+# live hook feed and scripted fake feeds
+live/
+# plan execution scratch
+.superpowers/
+# separate repository with its own history
+claude-code-filetree/

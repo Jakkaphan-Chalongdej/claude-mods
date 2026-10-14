@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context Bar Mockups</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --ink: #1d1d1b; --muted: #6b6862;
+    --term: #16161a; --tfg: #d8d6d0; --tdim: #75736d; --line: #2a2a30;
+    --green: #5fbf77; --yellow: #e0b84a; --red: #e06a5a;
+    --c1: #6b8afd; --c2: #c27cf0; --c3: #4fc1c9; --c4: #e3a35b; --c5: #8fbf5f; --c6: #e87fa0; --c7: #5a5a62;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0e0e10; --ink: #ecebe7; --muted: #9a978f; } }
+  :root[data-theme="dark"] { --bg: #0e0e10; --ink: #ecebe7; --muted: #9a978f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; padding: 32px 16px 64px; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 28px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; align-items: center; color: var(--muted); font-size: 13px; }
+  .controls button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); background: transparent; color: var(--ink); cursor: pointer; }
+  .controls button.on { background: var(--ink); color: var(--bg); }
+  section { margin-bottom: 36px; }
+  h2 { font-size: 16px; margin: 0 0 2px; }
+  h2 span { color: var(--muted); font-weight: 400; }
+  .note { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .term { background: var(--term); color: var(--tfg); border-radius: 10px; padding: 14px 16px; font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; overflow-x: auto; }
+  .term .scroll { color: var(--tdim); }
+  .prompt { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-top: 6px; color: var(--tdim); }
+  .band { margin-top: 10px; white-space: pre; }
+  .dim { color: var(--tdim); } .b { font-weight: 700; color: #fff; }
+  .g { color: var(--green); } .y { color: var(--yellow); } .r { color: var(--red); }
+  .pill { padding: 0 5px; border-radius: 3px; color: var(--term); font-weight: 700; }
+  .bar { display: inline-flex; height: 1.1em; vertical-align: -0.2em; border-radius: 2px; overflow: hidden; background: #26262c; }
+  .bar i { display: block; height: 100%; }
+  .row { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>context-bar: 3 แบบให้เลือก</h1>
+  <p class="lede">จำลองแถบเหนือช่องพิมพ์ใน terminal ข้อมูลเดียวกันทั้งสามแบบ ลองสลับระดับการใช้ context ดูสีที่เปลี่ยน</p>
+  <div class="controls">ระดับการใช้:
+    <button data-p="42" class="on">42%</button><button data-p="74">74%</button><button data-p="91">91%</button>
+    &nbsp;cache:
+    <button data-c="live" class="on">live</button><button data-c="3492">58:12</button><button data-c="40">0:40</button><button data-c="0">cold</button>
+    &nbsp;usage:
+    <button data-u="34,61" class="on">ต่ำ</button><button data-u="72,80">กลาง</button><button data-u="93,88">ใกล้เต็ม</button>
+  </div>
+
+  <section><h2>A · บรรทัดเดียว <span>กินพื้นที่น้อยสุด</span></h2>
+    <p class="note">ดูแค่ว่าเต็มแค่ไหนและ cache ยังอยู่ไหม รายละเอียดหมวดดูผ่าน /context</p>
+    <div class="term"><div class="scroll">● Edited register.tsx …</div><div class="band" id="A"></div><div class="prompt">&gt; </div></div></section>
+
+  <section><h2>B · สองบรรทัด <span>สมดุล</span></h2>
+    <p class="note">แถบสีแยกหมวดยังอยู่ แต่ legend แสดงแค่ 3 หมวดใหญ่สุด</p>
+    <div class="term"><div class="scroll">● Edited register.tsx …</div><div class="band" id="B"></div><div class="prompt">&gt; </div></div></section>
+
+  <section><h2>C · Dashboard <span>ละเอียดสุด</span></h2>
+    <p class="note">หนึ่งแถวต่อหมวด เห็นสัดส่วนชัด แต่สูงประมาณ 6–8 บรรทัด เหมาะเปิดดูชั่วคราวด้วย /context-bar</p>
+    <div class="term"><div class="scroll">● Edited register.tsx …</div><div class="band" id="C"></div><div class="prompt">&gt; </div></div></section>
+</main>
+<script>
+const WIN = 200000, BUF = 45000;
+const BASE = [["msgs","--c1",0.62],["tools","--c2",0.2],["prompt","--c3",0.08],["mcp","--c4",0.05],["memory","--c5",0.03],["agents","--c6",0.02]];
+let pct = 42, cache = "live", u5 = 34, u7 = 61;
+const ut = v => v >= 85 ? "r" : v >= 60 ? "y" : "g";
+const mini = (v,w) => `<span class="bar" style="width:${w}px"><i style="width:${v/100*w}px;background:var(--${{g:"green",y:"yellow",r:"red"}[ut(v)]})"></i></span>`;
+const USE = () => `<span class="dim">5h</span> ${mini(u5,40)} <span class="${ut(u5)}">${u5}%</span><span class="dim"> ↻2h14m</span>  <span class="dim">7d</span> ${mini(u7,40)} <span class="${ut(u7)}">${u7}%</span><span class="dim"> ↻Thu</span>`;
+const fmt = n => n >= 1e4 ? Math.round(n/1e3)+"k" : n >= 1e3 ? (n/1e3).toFixed(1)+"k" : ""+n;
+const tone = () => pct >= 85 ? "r" : pct >= 70 ? "y" : "g";
+const ctone = () => cache === "live" || cache > 60 ? "g" : cache == 0 ? "r" : "y";
+const ctext = () => cache === "live" ? "live" : cache == 0 ? "cold" : `${Math.floor(cache/60)}:${String(cache%60).padStart(2,"0")}`;
+const pill = t => `<span class="pill" style="background:var(--${{g:"green",y:"yellow",r:"red"}[t]})">${pct}%</span>`;
+function cats(){ const used = WIN*pct/100; return BASE.map(([n,c,f])=>({n,c,t:Math.round(used*f)})); }
+function stack(w, withFree){ const cs = cats(); let h = cs.map(k=>`<i style="width:${k.t/WIN*w}px;background:var(${k.c})"></i>`).join("");
+  return `<span class="bar" style="width:${w}px">${h}</span>`; }
+function solid(w, frac, t){ return `<span class="bar" style="width:${w}px"><i style="width:${frac*w}px;background:var(--${{g:"green",y:"yellow",r:"red"}[t]})"></i></span>`; }
+function render(){
+  const used = Math.round(WIN*pct/100), cs = cats();
+  A.innerHTML = `<span class="b">◆</span> <span class="b">${fmt(used)}</span><span class="dim">/${fmt(WIN)}</span> ${stack(220)} ${pill(tone())} <span class="dim">· compacts ${fmt(WIN-BUF)} ·</span> <span class="${ctone()}">⏱ ${ctext()}</span> <span class="dim">·</span> <span class="dim">5h</span> <span class="${ut(u5)}">${u5}%</span> <span class="dim">7d</span> <span class="${ut(u7)}">${u7}%</span> <span class="dim">· $1.84</span>`;
+  const top = [...cs].sort((a,b)=>b.t-a.t).slice(0,3);
+  B.innerHTML = `<div class="row"><span><span class="b">◆ context</span>  <span class="b">${fmt(used)}</span><span class="dim"> of ${fmt(WIN)}</span>  ${pill(tone())}</span><span><span class="${ctone()}">⏱ cache ${ctext()}</span>  ${USE()}  <span class="dim">$1.84</span></span></div>`
+    + `<div class="row" style="margin-top:3px"><span>${stack(380)}</span><span>${top.map(k=>`<span style="color:var(${k.c})">■</span> <span class="dim">${k.n}</span> ${fmt(k.t)}`).join("  ")}</span></div>`;
+  C.innerHTML = `<div class="row"><span class="b">◆ CONTEXT</span><span><span class="b">${fmt(used)}</span><span class="dim"> / ${fmt(WIN)}</span> ${pill(tone())}</span></div>`
+    + cs.map(k=>`<div>  <span style="color:var(${k.c})">■</span> <span class="dim">${k.n.padEnd(7," ")}</span>${solidC(k)}  ${fmt(k.t).padStart(4," ")}  <span class="dim">${(k.t/WIN*100).toFixed(0).padStart(2," ")}%</span></div>`).join("")
+    + `<div class="dim" style="margin-top:3px">  <span class="${ctone()}">⏱ cache ${ctext()}</span> · compacts at ${fmt(WIN-BUF)} · free ${fmt(WIN-used-BUF)}</div>`
+    + `<div style="margin-top:6px"><span class="b">◆ USAGE</span></div><div>  <span class="dim">5 hour </span>${mini(u5,200)}  <span class="${ut(u5)}">${String(u5).padStart(3," ")}%</span>  <span class="dim">resets in 2h14m</span></div><div>  <span class="dim">7 day  </span>${mini(u7,200)}  <span class="${ut(u7)}">${String(u7).padStart(3," ")}%</span>  <span class="dim">resets Thu 09:00</span></div><div class="dim">  session cost $1.84</div>`;
+}
+function solidC(k){ return `<span class="bar" style="width:200px"><i style="width:${k.t/WIN*200*2}px;background:var(${k.c})"></i></span>`; }
+document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{pct=+b.dataset.p;document.querySelectorAll("[data-p]").forEach(x=>x.classList.toggle("on",x===b));render();});
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cache=b.dataset.c==="live"?"live":+b.dataset.c;document.querySelectorAll("[data-c]").forEach(x=>x.classList.toggle("on",x===b));render();});
+document.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{[u5,u7]=b.dataset.u.split(",").map(Number);document.querySelectorAll("[data-u]").forEach(x=>x.classList.toggle("on",x===b));render();});
+render();
+</script>
+</body>
+</html>

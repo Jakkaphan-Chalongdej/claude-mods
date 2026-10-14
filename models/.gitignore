@@ -1,0 +1,6 @@
+# โมเดลของผู้ใช้ (อาจมีลิขสิทธิ์) ไม่ commit
+*.glb
+*.gltf
+skins.json
+# Kenney CC0 แจกจ่ายได้
+!kenney/**

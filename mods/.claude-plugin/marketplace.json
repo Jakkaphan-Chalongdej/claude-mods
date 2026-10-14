@@ -1,0 +1,7 @@
+{
+  "name": "custom-claude-mods",
+  "owner": { "name": "jakkaphan.c" },
+  "plugins": [
+    { "name": "context-bar", "source": "./context-bar", "description": "Context, plan usage and cache countdown band above the prompt", "version": "0.5.2" }
+  ]
+}

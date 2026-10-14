@@ -1,0 +1,8 @@
+{
+  "main":     { "file": "doraemon.glb", "height": 1.6 },
+  "general":  { "file": "goku.glb", "height": 1.9, "rotationY": 0, "anims": { "Walking": "Run", "Punch": "Kamehameha" } },
+  "reviewer": { "file": "luffy.glb" },
+  "Explore":  null,
+  "Plan":     null,
+  "tester":   null
+}

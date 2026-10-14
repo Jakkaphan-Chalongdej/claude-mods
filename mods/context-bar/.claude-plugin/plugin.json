@@ -1,0 +1,10 @@
+{
+  "name": "context-bar",
+  "version": "0.5.2",
+  "description": "Context window, plan usage (5h/7d), cost and prompt-cache countdown above the prompt; /context-bar toggles it. Forked from Boom-Vitt/boombignose-mods.",
+  "author": {
+    "name": "jakkaphan.c"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
