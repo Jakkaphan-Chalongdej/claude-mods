@@ -4,6 +4,7 @@ import { atom, read, update } from 'claude-code'
 import { config, type Config } from './config'
 import { feedLine } from './feed'
 import { EMPTY } from './state'
+import { IDLE_MS, statusText, step } from './status'
 
 // Everything that touches $ lives in this file: the engine follows $ only into functions declared
 // beside the hooks. feed.ts, status.ts and config.ts hold the pure logic.
@@ -38,10 +39,33 @@ async function appendLine($: EngineInterface, dir: string, line: string) {
   }
 }
 
-// every classic event: let it run untouched, then write its feed line; the mod never blocks Claude
+// show the line only when its text changes; undefined clears it
+async function show($: EngineInterface, text: string | undefined) {
+  if (!cfg.statusLine || (await read($, shownAtom)) === (text ?? null)) return
+  await update($, shownAtom, () => text ?? null)
+  await $.ui.status(text)
+}
+
+// every classic event: let it run untouched, then write its feed line and update the status line;
+// the mod never blocks Claude
 async function tap($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
   const result = await next(e)
   try { await appendLine($, cfg.officeDir, JSON.stringify(feedLine(e, Date.now() / 1000))) } catch {}
+  try {
+    const now = await $.clock.now()
+    await update($, crewAtom, c => step(c, e, now))
+    await show($, statusText(await read($, crewAtom)))
+  } catch {}
+  return result
+}
+
+// once a second: a crew idle for IDLE_MS gets its line cleared
+async function sessionStart($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
+  const result = await next(e)
+  $.clock.every(1000, async () => {
+    const crew = await read($, crewAtom)
+    if (crew.idleSince !== null && (await $.clock.now()) - crew.idleSince >= IDLE_MS) await show($, undefined)
+  })
   return result
 }
 // a hook that fails anyway hands the event on rather than gating it
@@ -60,4 +84,5 @@ export const register: Register = (on, options) => {
   on('classic.Stop', tap).catch(pass)
   on('classic.Notification', tap).catch(pass)
   on('classic.PreCompact', tap).catch(pass)
+  on('session.start', sessionStart)
 }
