@@ -985,7 +985,9 @@ function badge(a){
 function drawBadge(a){
   const c=a.badge.userData.canvas, g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
   const st=a.state;
-  g.font='500 30px "IBM Plex Sans Thai"'; const txt=`${a.name}  ${st.g==='z'?'·':st.g} ${st.short}`; const w=Math.min(c.width, g.measureText(txt).width+34);
+  const more = a.jobs && a.jobs.size>1 ? ` ×${a.jobs.size}` : '';
+  g.font='500 30px "IBM Plex Sans Thai"'; const txt=`${a.name}${more}  ${st.g==='z'?'·':st.g} ${st.short}`; a.badgeText=txt;
+  const w=Math.min(c.width, g.measureText(txt).width+34);
   const x=(c.width-w)/2;
   g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(x,4,w,54,10); g.fill();
   g.lineWidth=3; g.strokeStyle = st.tone==='bad'?cssHex('--bad'):st.tone==='ok'?cssHex('--ok'):cssHex(D[a.dept].col); g.stroke();
@@ -1003,7 +1005,7 @@ async function makeAgent(def, i){
   const paper=new THREE.Mesh(new THREE.BoxGeometry(.32,.04,.42), new THREE.MeshLambertMaterial({color:toColor('oklch(0.97 0.01 90)')}));
   paper.position.set(.28,1.0,.25); paper.rotation.x=-.4; paper.visible=false; paper.castShadow=true; g.add(paper);
   const sk = buildSkin(root, gltf.animations); sk.holder=holder;
-  const a={...def, i, g, paper, skins:{base:sk}, skin:sk, plan:[], act:null, room:'lounge', state:{g:'z',short:'พัก',long:def.dept==='hq'?'ว่าง':'พักที่ห้องนั่งเล่น',idle:true}};
+  const a={...def, i, g, paper, skins:{base:sk}, skin:sk, plan:[], act:null, jobs:new Map(), room:'lounge', state:{g:'z',short:'พัก',long:def.dept==='hq'?'ว่าง':'พักที่ห้องนั่งเล่น',idle:true}};
   a.home = def.dept==='hq' ? S.hqDesk : seatsLounge[i-1];
   a.room = a.home.room; g.position.copy(a.home.pos); g.rotation.y=a.home.face;
   badge(a); play(a, def.dept==='hq'?'Idle':'Sit'); agents.push(a); return a;
@@ -1352,7 +1354,11 @@ setInterval(()=>{ const hot=[...FILES.map.values()].some(f=>performance.now()-f.
 // the step bar is built from what actually happens — main's own phases (search, code, test…) and every
 // subagent it dispatches, in parallel when they run in parallel — and each subagent's tool calls move
 // its character to the matching room.
-const LIVE = {on:false, lastTs:0, session:null, lastAt:0, stopped:false, bound:{}, pending:[], busy:{}, lastPoll:0};
+const LIVE = {on:false, lastTs:0, session:null, lastAt:0, stopped:false, bound:{}, keyOf:{}, pending:[], busy:{}, lastPoll:0};
+// an agent in the middle of a move that must finish first (a flight, the Anywhere Door, or a pinned moment)
+const busyMove = a => !!a.act && ((a.act.type==='go' && !!(a.act.flight||a.act.portal)) || !!a.act.pin);
+// forget every subagent job (a new prompt, or another session took over)
+function resetCrew(){ LIVE.bound={}; LIVE.keyOf={}; LIVE.pending=[]; LIVE.busy={}; agents.forEach(a=>a.jobs.clear()); }
 // ?feed=live/fake.jsonl reads a scripted session from tools/fake-events.py instead of the real hook feed
 const FEED = /^[\w-]+(\/[\w-]+)*\.jsonl$/.test(QS.get('feed')||'') ? QS.get('feed') : 'live/events.jsonl';
 // which room a tool call belongs in
@@ -1368,16 +1374,13 @@ function deptForTool(name, input){
 const TOOL_GLYPH = {res:'⌕', eng:'✎', plan:'▦', qa:'▶', rev:'✓', hq:'◆'};
 const GADGET_FOR = {res:'read', eng:'edit', plan:'plan', qa:'test', rev:'review'};
 // which character plays a subagent type
-function castFor(type){
-  const t=(type||'').toLowerCase();
-  const want = /explore|search|research/.test(t)?'Explore' : /plan|architect/.test(t)?'Plan'
-             : /test|qa/.test(t)?'tester' : /review|security|audit/.test(t)?'reviewer' : 'general';
-  const free = n => !LIVE.busy[n];
-  if(free(want)) return byName(want);
-  const alt=['general','Explore','Plan','tester','reviewer'].find(free);
-  return byName(alt||want);
-}
-const homeDeptOf = type => { const a=castFor(type); return a ? a.dept : 'eng'; };
+const BASE_OF = type => { const t=(type||'').toLowerCase();
+  return /explore|search|research/.test(t)?'Explore' : /plan|architect/.test(t)?'Plan'
+       : /test|qa/.test(t)?'tester' : /review|security|audit/.test(t)?'reviewer' : 'general'; };
+// the body for events from a subagent the office never saw dispatched: always the real character
+const castFor = type => byName(BASE_OF(type));
+// the body that takes a newly dispatched job; a busy body takes it too and shows ×N
+function bodyFor(type){ return castFor(type); }
 const toolLabel = n => String(n||'').replace(/^mcp__[^_]+(?:_[^_]+)*?__/, '');   // mcp__server__tool → tool
 function toolText(name, input){
   name=toolLabel(name);
@@ -1395,7 +1398,7 @@ function liveStation(a, dept){ const L=LIVE_STATION[dept]; return S[L[(a.i + (a.
 function liveDo(a, dept, g, short, long){
   const cur=a.act;
   if(a.liveDept===dept && a.room===dept && cur && cur.type==='work' && !a.plan.length){ setState(a,g,short,long); return; }
-  const mid = cur && cur.type==='go' && (cur.flight||cur.portal);
+  const mid = busyMove(a);
   a.plan=[]; if(!mid) a.act=null;
   const st = a.name==='main' && dept==='hq' ? S.hqDesk : liveStation(a, dept);
   const arriving = a.liveDept!==dept;
@@ -1404,7 +1407,7 @@ function liveDo(a, dept, g, short, long){
   a.plan.push({type:'work', st, g, short, long, dur:1e9, anim:'Work', fx: arriving && GADGET_FOR[dept] ? (x=>useGadget(x, GADGET_FOR[dept])) : null});
 }
 function liveRest(a, doneMsg, ok=true){
-  const mid = a.act && a.act.type==='go' && (a.act.flight||a.act.portal);
+  const mid = busyMove(a);
   a.plan=[]; if(!mid) a.act=null; a.liveDept=null;
   if(a.name==='main'){ go(a,S.hqDesk); call(a,()=>{ setState(a,'z','ว่าง','รองานถัดไป'); play(a,'Idle'); }); return; }
   go(a,S.hqHand);
@@ -1432,9 +1435,10 @@ function setMode(on){
 }
 function goLive(){
   setMode(true);
+  resetCrew();
   // stop the scripted demo where it is and send everyone home
   agents.forEach(a=>{ a.paper.visible=false; a.liveDept=null;
-    const mid = a.act && a.act.type==='go' && (a.act.flight||a.act.portal); a.plan=[]; if(!mid) a.act=null;
+    a.plan=[]; if(!busyMove(a)) a.act=null;
     const atHome = a.room===a.home.room && a.g.position.distanceTo(a.home.pos)<.3;
     setState(a,'z', a.name==='main'?'ว่าง':'พัก', a.name==='main'?'รองานถัดไป':'พักที่ห้องนั่งเล่น');
     if(!atHome){ go(a,a.home); call(a,()=>play(a, a.name==='main'?'Idle':'Sit')); } });
@@ -1446,7 +1450,7 @@ function onEvent(e){
   // subagent reports and task notifications also arrive as prompts; they are not the user asking for something new
   if(name==='UserPromptSubmit' && /^\s*<(agent-message|task-notification|system-reminder|local-command|command-)/.test(e.prompt||'')) return;
   if(name==='UserPromptSubmit'){
-    LIVE.session=e.session_id; LIVE.lastAt=e.ts; LIVE.stopped=false; filesReset(e.cwd); LIVE.bound={}; LIVE.pending=[]; LIVE.busy={};
+    LIVE.session=e.session_id; LIVE.lastAt=e.ts; LIVE.stopped=false; filesReset(e.cwd); resetCrew();
     const text=(e.prompt||'คำสั่งใหม่').trim();
     feat={name: text.length>40?text.slice(0,39)+'…':text, todo:[], live:true};
     drawBoard(feat); renderSteps(feat); setLamp(null);
@@ -1457,7 +1461,7 @@ function onEvent(e){
   // follow the session that spoke last; switch to another one once it has finished or gone quiet for a minute
   if(LIVE.session && e.session_id && e.session_id!==LIVE.session){
     if(!(LIVE.stopped || e.ts-LIVE.lastAt>60)) return;
-    LIVE.session=e.session_id; LIVE.bound={}; LIVE.pending=[]; LIVE.busy={}; feat=null;
+    LIVE.session=e.session_id; resetCrew(); feat=null;
   }
   if(!LIVE.session) LIVE.session=e.session_id;
   if(e.cwd && !FILES.root) FILES.root=e.cwd;
@@ -1466,21 +1470,21 @@ function onEvent(e){
   const tool=e.tool_name, input=e.input||{};
   // a subagent being dispatched by main
   if(name==='PreToolUse' && (tool==='Agent'||tool==='Task') && !e.agent_id){
-    const type=input.subagent_type||'general-purpose', a=castFor(type);
-    LIVE.busy[a.name]=true; a.liveStarted=false; LIVE.pending.push({type, a, desc:input.description||type, use:e.tool_use_id});
-    const key='sub:'+(e.tool_use_id||a.name);
-    a.liveKey=key; a.liveUse=e.tool_use_id;
+    const type=input.subagent_type||'general-purpose', desc=input.description||type, a=bodyFor(type);
+    const key='sub:'+(e.tool_use_id||`${a.name}-${e.ts}`), first=!a.jobs.size;
+    a.jobs.set(key, {use:e.tool_use_id, started:false}); LIVE.busy[a.name]=true;
+    LIVE.pending.push({type, a, key});
     const custom = !/^(general-purpose|Explore|Plan)$/.test(type);
-    const stp=liveStep(key, a.dept, custom?type:D[a.dept].th, input.description||type, a.name); if(stp) stp.custom=custom;
-    liveDo(m,'hq','◆','สั่งงาน',`สั่ง ${esc(a.name)}: ${esc(input.description||type)}`); useGadget(m,'handoff');
-    log(`${nameHTML(m)} → ${nameHTML(a)} · ${esc(input.description||type)}`);
-    setState(a,'▤','รับงาน',esc(input.description||type));
-    liveDo(a, a.dept, '▤', 'รับงาน', esc(input.description||type));
+    const stp=liveStep(key, a.dept, custom?type:D[a.dept].th, desc, a.name); if(stp) stp.custom=custom;
+    liveDo(m,'hq','◆','สั่งงาน',`สั่ง ${esc(a.name)}: ${esc(desc)}`); useGadget(m,'handoff');
+    log(`${nameHTML(m)} → ${nameHTML(a)} · ${esc(desc)}`);
+    if(first){ setState(a,'▤','รับงาน',esc(desc)); liveDo(a, a.dept, '▤', 'รับงาน', esc(desc)); }
+    else setState(a,'▤','รับงานเพิ่ม',esc(desc));
     return;
   }
   if(name==='SubagentStart' && e.agent_id){
     const i=LIVE.pending.findIndex(p=>p.type===e.agent_type); const p=LIVE.pending.splice(i<0?0:i,1)[0];
-    if(p){ LIVE.bound[e.agent_id]=p.a; p.a.liveStarted=true; }
+    if(p){ LIVE.bound[e.agent_id]=p.a; LIVE.keyOf[e.agent_id]=p.key; const j=p.a.jobs.get(p.key); if(j) j.started=true; }
     return;
   }
   // tool calls: inside a subagent move that character, otherwise they are main's own work
@@ -1493,7 +1497,7 @@ function onEvent(e){
       if(tool==='SubagentHandback'){ setState(a,'▤','สรุปผล','สรุปผลส่งคืน main'); return; }
       const d=dept||a.liveDept||a.dept;
       // the step is named after the first kind of work the subagent actually does, not after its character
-      const st=feat && feat.todo.find(x=>x.key===a.liveKey);
+      const st=feat && feat.todo.find(x=>x.key===LIVE.keyOf[e.agent_id]);
       if(st && dept && !st.named && !fail){ st.named=true; if(st.dept!==dept){ st.dept=dept; if(!st.custom) st.title=D[dept].th; drawBoard(feat); renderSteps(feat); } }
       if(fail){ setState(a,'✕','พลาด',txt,'bad'); if(d==='qa') setLamp('fail'); return; }
       liveDo(a, d, TOOL_GLYPH[d]||'›', toolLabel(tool), txt);
@@ -1510,18 +1514,19 @@ function onEvent(e){
   if(name==='PostToolUse' && !e.agent_id && (tool==='Agent'||tool==='Task')){
     // the subagent's result came back (SubagentStop may have done this already)
     // a background subagent returns here as soon as it is launched; once it has started, only SubagentStop ends it
-    const a=agents.find(x=>x.liveUse===e.tool_use_id); if(a && LIVE.busy[a.name] && !a.liveStarted) finishSub(a);
+    const a=agents.find(x=>[...x.jobs.values()].some(j=>j.use===e.tool_use_id));
+    if(a){ const [key, j]=[...a.jobs].find(([,j])=>j.use===e.tool_use_id); if(!j.started) finishSub(a, key); }
     return;
   }
   if(name==='PostToolUse' && deptForTool(tool,input)==='qa'){ setLamp('pass'); return; }
   if(name==='SubagentStop' && e.agent_id){
-    const a=LIVE.bound[e.agent_id]; if(a && LIVE.busy[a.name]) finishSub(a);
-    delete LIVE.bound[e.agent_id];
+    const a=LIVE.bound[e.agent_id], key=LIVE.keyOf[e.agent_id]; if(a && key) finishSub(a, key);
+    delete LIVE.bound[e.agent_id]; delete LIVE.keyOf[e.agent_id];
     return;
   }
   if(name==='Stop' && !e.agent_id){
     LIVE.stopped=true;
-    agents.filter(a=>LIVE.busy[a.name]).forEach(a=>finishSub(a));
+    agents.filter(a=>a.jobs.size).forEach(a=>[...a.jobs.keys()].forEach(k=>finishSub(a,k)));
     feat.todo.forEach(x=>{ if(x.state==='doing') x.state='done'; });
     liveStep('reply','hq','ตอบ user','ตอบ user','main'); liveClose('reply');
     drawBoard(feat); renderSteps(feat);
@@ -1531,9 +1536,13 @@ function onEvent(e){
     call(m,()=>{ setState(m,'z','ว่าง','รองานถัดไป'); }); go(m,S.hqDesk);
   }
 }
-function finishSub(a){
-  LIVE.busy[a.name]=false; liveClose(a.liveKey);
+function finishSub(a, key){
+  if(!a.jobs.delete(key)) return;
+  LIVE.pending=LIVE.pending.filter(p=>p.key!==key);   // a job that ended before its SubagentStart must not pair later
+  liveClose(key);
   log(`${nameHTML(a)} → ${nameHTML(byName('main'))} · <span class="k" style="color:var(--ok)">DONE</span>`);
+  if(a.jobs.size){ drawBadge(a); return; }            // still holding other jobs
+  LIVE.busy[a.name]=false;
   liveRest(a,'ส่งผลคืน main');
   const m=byName('main'); if(!agents.some(x=>LIVE.busy[x.name])) liveDo(m,'hq','◆','รวมผล','รวมผลจากทีม');
 }

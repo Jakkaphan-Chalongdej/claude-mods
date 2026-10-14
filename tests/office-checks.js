@@ -33,4 +33,22 @@
     T.eq(agents.length, 6, 'six agents');
     T.eq(scene.children.length, base, 'nothing left in the scene');
   };
+  T.checks['jobs: a busy general takes a second job instead of borrowing Dekisugi'] = async T => {
+    T.prompt('สองงาน'); T.dispatch('general-purpose', 'งาน 1'); const a1 = T.start('general-purpose');
+    T.dispatch('general-purpose', 'งาน 2'); const a2 = T.start('general-purpose');
+    const g = byName('general');
+    T.eq(g.jobs.size, 2, 'general holds two jobs'); T.eq(!!LIVE.busy.Explore, false, 'Explore is not borrowed');
+    T.ok(g.badgeText.includes('×2'), 'badge shows ×2');
+    await T.advance(6); T.stop(a1, 'general-purpose'); T.eq(LIVE.busy.general, true, 'still busy after one job');
+    T.ok(!g.badgeText.includes('×'), 'counter gone with one job left');
+    T.stop(a2, 'general-purpose'); T.eq(LIVE.busy.general, false, 'free after both');
+    T.eq(feat.todo.filter(x => x.key && x.key.startsWith('sub:') && x.state === 'done').length, 2, 'both steps done');
+  };
+  // Review Focus 5
+  T.checks['jobs: a background launch result before SubagentStart drops the pairing'] = async T => {
+    T.prompt('พื้นหลัง'); const u = T.dispatch('general-purpose', 'งานพื้นหลัง');
+    T.ev('PostToolUse', {tool_name: 'Agent', tool_use_id: u});
+    T.eq(byName('general').jobs.size, 0, 'the job ended'); T.eq(LIVE.pending.length, 0, 'nothing left to pair');
+    T.start('general-purpose'); T.eq(Object.keys(LIVE.bound).length, 0, 'a late start binds to nobody');
+  };
 })();
