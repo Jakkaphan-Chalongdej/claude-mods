@@ -197,6 +197,15 @@ def camping_balloon():      # บอลลูนแคมปิ้ง
     sph(.15, (0, 0, .32), m('ff7f50', .5))
     for a in range(0, 360, 60): box((.008, .008, .2), (math.cos(R(a)) * .1, math.sin(R(a)) * .1, .16), m('e85f30', .6), bevel=0)
     box((.1, .1, .07), (0, 0, .04), m('a5763f', .8), bevel=.008)
+@gadget
+def mirror_world():         # กระจกพลิกโลก
+    pink = m('e86a8a', .45)
+    for x in (-.135, .135): box((.03, .03, .44), (x, 0, .26), pink, bevel=.01)       # frame: two sides…
+    for z in (.055, .465): box((.3, .03, .03), (0, 0, z), pink, bevel=.01)           # …top and bottom, open in the middle
+    g = box((.25, .01, .39), (0, 0, .26), m('dfe6ee', .1, .9), bevel=0)         # the glass; the page swaps it for a see-through pane
+    g.name = 'Glass'
+    for x in (-.12, .12): box((.03, .1, .04), (x, 0, .02), pink, bevel=.01)          # two feet
+    sph(.02, (0, -.02, .49), YEL())                                                  # crest
 
 def render(name):
     sc = bpy.context.scene; sc.render.engine = 'BLENDER_WORKBENCH'

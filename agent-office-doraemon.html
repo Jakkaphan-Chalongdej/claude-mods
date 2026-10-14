@@ -692,8 +692,9 @@ async function loadFurniture(names){
     PROTO[n]=holder;
   }));
 }
+const FURN_OBJ=[];   // every placed piece of furniture, so gadgets can find a clear spot on the floor
 function place(n, x, z, rotDeg=0, y=0, s=1){
-  const o=PROTO[n].clone(true); o.position.set(x,y,z); o.rotation.y=rotDeg*Math.PI/180; o.scale.setScalar(s); scene.add(o);
+  const o=PROTO[n].clone(true); o.position.set(x,y,z); o.rotation.y=rotDeg*Math.PI/180; o.scale.setScalar(s); scene.add(o); FURN_OBJ.push(o);
   if(/^bookcase(Open|ClosedWide)/.test(n)) fillShelves(o);
   return o;
 }
@@ -994,7 +995,7 @@ function drawBadge(a){
   const c=a.badge.userData.canvas, g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
   const st=a.state;
   const more = a.jobs && a.jobs.size>1 ? ` ×${a.jobs.size}` : '';
-  g.font='500 30px "IBM Plex Sans Thai"'; const txt=`${a.name}${more}  ${st.g==='z'?'·':st.g} ${st.short}`; a.badgeText=txt;
+  g.font='500 30px "IBM Plex Sans Thai"'; const txt=`${a.mirror?'🪞 ':''}${a.name}${more}  ${st.g==='z'?'·':st.g} ${st.short}`; a.badgeText=txt;
   const w=Math.min(c.width, g.measureText(txt).width+34);
   const x=(c.width-w)/2;
   g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(x,4,w,54,10); g.fill();
@@ -1379,7 +1380,7 @@ const LIVE = {on:false, lastTs:0, session:null, lastAt:0, stopped:false, bound:{
 const busyMove = a => !!a.act && ((a.act.type==='go' && !!(a.act.flight||a.act.portal)) || !!a.act.pin);
 // forget every subagent job (a new prompt, or another session took over)
 function resetCrew(){ LIVE.bound={}; LIVE.keyOf={}; LIVE.pending=[]; LIVE.busy={};
-  agents.forEach(a=>a.jobs.clear()); agents.filter(a=>a.clone).forEach(removeClone); }
+  agents.forEach(dropMirror); agents.forEach(a=>a.jobs.clear()); agents.filter(a=>a.clone).forEach(removeClone); }
 // ?feed=live/fake.jsonl reads a scripted session from tools/fake-events.py instead of the real hook feed
 const FEED = /^[\w-]+(\/[\w-]+)*\.jsonl$/.test(QS.get('feed')||'') ? QS.get('feed') : 'live/events.jsonl';
 // which room a tool call belongs in
@@ -1433,6 +1434,7 @@ function liveStation(a, dept){
 }
 // put an agent to work in a room; if it is already working there just update what it is doing
 function liveDo(a, dept, g, short, long){
+  if(a.mirror){ setState(a,g,short,long); return; }      // working inside the mirror world: stay put
   const cur=a.act;
   if(a.liveDept===dept && a.room===dept && cur && cur.type==='work' && !a.plan.length){ setState(a,g,short,long); return; }
   const mid = busyMove(a);
@@ -1441,6 +1443,7 @@ function liveDo(a, dept, g, short, long){
   const arriving = a.liveDept!==dept;
   a.liveDept=dept;
   go(a, st);
+  if(a.mirrorWant) call(a, ()=>enterMirror(a));
   a.plan.push({type:'work', st, g, short, long, dur:1e9, anim:'Work', fx: arriving && GADGET_FOR[dept] ? (x=>useGadget(x, GADGET_FOR[dept])) : null});
 }
 function liveRest(a, doneMsg, ok=true){
@@ -1536,6 +1539,7 @@ function handleEvent(e){
     liveDo(m,'hq','◆','สั่งงาน',`สั่ง ${esc(a.name)}: ${esc(desc)}`);
     if(a.fresh){ a.fresh=false; gadget(m,'🤖','หุ่นก๊อปปี้','แยกร่างช่วยงาน'); } else useGadget(m,'handoff');
     log(`${nameHTML(m)} → ${nameHTML(a)} · ${esc(desc)}`);
+    if(input.isolation==='worktree') a.mirrorWant=true;
     if(first){ setState(a,'▤','รับงาน',esc(desc)); liveDo(a, a.dept, '▤', 'รับงาน', esc(desc)); }
     else setState(a,'▤','รับงานเพิ่ม',esc(desc));
     return;
@@ -1601,6 +1605,7 @@ function finishSub(a, key){
   log(`${nameHTML(a)} → ${nameHTML(byName('main'))} · <span class="k" style="color:var(--ok)">DONE</span>`);
   if(a.jobs.size){ drawBadge(a); return; }            // still holding other jobs
   LIVE.busy[a.name]=false;
+  if(a.mirror || a.mirrorWant) exitMirror(a);
   liveRest(a,'ส่งผลคืน main');
   const m=byName('main'); if(!agents.some(x=>LIVE.busy[x.name])) liveDo(m,'hq','◆','รวมผล','รวมผลจากทีม');
 }
@@ -1958,6 +1963,60 @@ function endParty(){
     if(p.name==='main'){ setState(p,'z','ว่าง','รองานถัดไป'); go(p,S.hqDesk); call(p,()=>play(p,'Idle')); }
     else { setState(p,'z','พัก','พักที่ห้องนั่งเล่น'); go(p,p.home); call(p,()=>play(p,'Sit')); } });
 }
+// a subagent in its own git worktree walks into the Mirror World (กระจกพลิกโลก) and works in there, flipped,
+// until all its jobs are done
+const MIRROR_SCALE = 4.4;
+function mirrorGlass(o){ o.traverse(x=>{ if(x.isMesh && /Glass/.test(x.name)){
+  x.material=new THREE.MeshLambertMaterial({color:toColor('oklch(0.9 0.02 240)'), transparent:true, opacity:.45, depthWrite:false}); x.renderOrder=2; } }); }
+function fallbackMirror(){
+  const g=new THREE.Group(), frame=solid('oklch(0.65 0.15 10)');
+  [[0,2.15,1.3,.12],[0,.05,1.3,.12],[-.6,1.1,.12,2.2],[.6,1.1,.12,2.2]].forEach(([x,y,w,h])=>mesh(new THREE.BoxGeometry(w,h,.12), frame, x,y,0, g));
+  mesh(new THREE.PlaneGeometry(1.1,2), new THREE.MeshBasicMaterial(), 0,1.1,.07, g).name='Glass';
+  return g;
+}
+const flipBody = (a, v) => Object.values(a.skins).forEach(s=>s.holder.scale.x=v);
+// the glass turns to the camera so the agent is seen through it; n is that facing on the floor
+const toCamera = () => { const n=camera.position.clone().sub(controls.target).setY(0); return n.lengthSq()<.01 ? new THREE.Vector3(0,0,1) : n.normalize(); };
+// a clear patch of floor for a standing mirror near the agent: try directions (toward the middle of the room first)
+// and distances, and keep the first where the frame and the spot behind the glass miss every piece of furniture
+function mirrorSpot(a, n){
+  const p=a.g.position.clone().setY(0), R=D[a.room]||D.eng, f=fwd(a), side=new THREE.Vector3(n.z,0,-n.x);
+  const mid=new THREE.Vector3(R.cx-p.x,0,R.cz-p.z); if(mid.lengthSq()<.25) mid.copy(f).negate(); mid.normalize();
+  const boxes=FURN_OBJ.map(o=>new THREE.Box3().setFromObject(o));
+  const inRoom=q=>q.x>R.x0+.6 && q.x<R.x1-.6 && q.z>R.z0+.6 && q.z<R.z1-.6;
+  for(const dist of [1.3, 2, 2.7]) for(let k=0;k<8;k++){
+    const d=mid.clone().applyAxisAngle(new THREE.Vector3(0,1,0), (k%2?1:-1)*Math.ceil(k/2)*Math.PI/4);
+    const at=p.clone().addScaledVector(d,dist);
+    // the frame's corners and the spot behind the glass, boxed up to head height
+    const pts=[-1,1].flatMap(s=>[-1,1].map(t=>at.clone().addScaledVector(side,.7*s).addScaledVector(n,.25*t))).concat([at.clone().addScaledVector(n,-.4)]);
+    const box=new THREE.Box3().setFromPoints(pts.flatMap(q=>[q.clone().setY(.05), q.clone().setY(2.2)])).expandByScalar(.05);
+    if(pts.every(inRoom) && !boxes.some(b=>b.intersectsBox(box))) return at; }
+  return p.clone().addScaledVector(mid,1.3);
+}
+async function enterMirror(a){
+  a.mirrorWant=false;
+  const n=toCamera(), at=mirrorSpot(a, n), M=a.mirror={obj:null, out:a.g.position.clone(), inside:at.clone().addScaledVector(n,-.4)};
+  drawBadge(a);
+  const src=await gadgetModel('mirror-world'); if(a.mirror!==M) return;   // left again while the model loaded
+  const o=src ? src.clone(true) : fallbackMirror(), s=src ? MIRROR_SCALE : 1; mirrorGlass(o);
+  o.position.copy(at); o.rotation.y=Math.atan2(n.x,n.z); scene.add(o); M.obj=o;   // the glass (+z) faces the camera
+  const inside=()=>{ a.g.position.copy(M.inside); a.g.rotation.y=Math.atan2(n.x,n.z); flipBody(a,-1); };
+  log(`${nameHTML(a)} เดินเข้ากระจกพลิกโลก 🪞 (worktree)`);
+  if(REDUCED){ o.scale.setScalar(s); fadeObj(o,0,1,.3); inside(); return; }
+  o.scale.setScalar(.001); popIn(o, s);
+  hold(.4, ()=>{ if(a.mirror!==M) return; play(a,'Walk'); const from=a.g.position.clone(); a.g.rotation.y=Math.atan2(M.inside.x-from.x, M.inside.z-from.z);
+    tween(.9, k=>a.g.position.lerpVectors(from, M.inside, k), ()=>{ if(a.mirror!==M) return; inside(); play(a, a.act&&a.act.anim||'Work'); }); });
+}
+function exitMirror(a){
+  const M=a.mirror; a.mirrorWant=false; if(!M) return; a.mirror=null; flipBody(a,1); drawBadge(a);
+  a.plan=[]; a.act={type:'wait', dur:REDUCED?.1:1.3, pin:true}; a.t=0;   // finish stepping out before anything else
+  if(REDUCED){ a.g.position.copy(M.out); if(M.obj) fadeObj(M.obj,1,0,.3,()=>scene.remove(M.obj)); return; }
+  play(a,'Walk'); const from=a.g.position.clone();
+  tween(.9, k=>a.g.position.lerpVectors(from, M.out, k), ()=>{ play(a,'Idle'); if(M.obj) popOut(M.obj, M.obj.scale.x); });
+}
+function dropMirror(a){   // instantly, for resets
+  a.mirrorWant=false; const M=a.mirror; if(!M) return; a.mirror=null; flipBody(a,1); if(M.obj) scene.remove(M.obj); drawBadge(a);
+}
 // pencil that writes by itself (Computer Pencil) hovering over the desk
 function autoPencil(a, dur=1.8){
   const g=new THREE.Group(), body=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.42,8), new THREE.MeshLambertMaterial({color:toColor('oklch(0.85 0.15 90)')}));
@@ -2033,7 +2092,7 @@ function resize(){
 addEventListener('resize',resize); resize();
 
 // ───────────── themed props (models/props/*.glb, optional) ─────────────
-const PROP_VER = 4;
+const PROP_VER = 5;
 let DOOR_SRC=null, COPTER_SRC=null; const PROP_OBJ={};
 const PROPS = [
   // Nobita's room
@@ -2081,7 +2140,7 @@ const FURN_LIST = ['lampSquareTable','lampRoundTable','table','televisionVintage
     await document.fonts.ready;
     await loadFurniture(FURN_LIST);
     furnish(); await loadProps();
-    Object.values(GADGETS).flat().forEach(g=>g[3]&&gadgetModel(g[3])); gadgetModel('copy-robot');   // warm the gadget cache
+    Object.values(GADGETS).flat().forEach(g=>g[3]&&gadgetModel(g[3])); gadgetModel('copy-robot'); gadgetModel('mirror-world');   // warm the gadget cache
     for(let i=0;i<TEAM.length;i++) await makeAgent(TEAM[i], i);
     furnishTech();
     $('loading').remove(); renderTeam(); drawBoard(null); await loadSkins();

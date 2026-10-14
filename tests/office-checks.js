@@ -184,4 +184,24 @@
     T.dispatch('Explore', '2'); const b = T.start('Explore');
     T.stop(a, 'general-purpose'); T.stop(b, 'Explore'); T.ev('Stop'); T.ok(typeof PARTY === 'undefined' || !PARTY, 'no party');
   };
+  T.checks['mirror: a worktree agent works inside the mirror and steps out'] = async T => {
+    const base = scene.children.length;
+    T.prompt('worktree'); T.dispatch('general-purpose', 'ทำใน worktree', {isolation: 'worktree'}); const id = T.start('general-purpose');
+    await T.advance(14); const g = byName('general');
+    T.ok(g.mirror && g.mirror.obj, 'a mirror stands at the desk'); T.eq(g.skin.holder.scale.x, -1, 'flipped inside the mirror');
+    T.ok(g.badgeText.startsWith('🪞'), 'badge marks the mirror world');
+    const mb = new THREE.Box3().setFromObject(g.mirror.obj).expandByScalar(-.05);
+    const hit = (typeof FURN_OBJ === 'undefined' ? [] : FURN_OBJ).find(o => new THREE.Box3().setFromObject(o).intersectsBox(mb));
+    T.ok(typeof FURN_OBJ !== 'undefined' && !hit, 'the mirror stands clear of the furniture');
+    const at = g.g.position.clone(); T.tool(id, 'general-purpose', 'Read', {file_path: '/proj/b.ts'}); await T.advance(3);
+    T.ok(g.g.position.distanceTo(at) < .01, 'stays in the mirror instead of walking to the library');
+    T.stop(id, 'general-purpose'); await T.advance(15);
+    T.ok(!g.mirror, 'out of the mirror'); T.eq(g.skin.holder.scale.x, 1, 'not flipped');
+    T.ev('Stop'); await T.settle(); T.eq(scene.children.length, base, 'mirror removed');
+  };
+  T.checks['mirror: a reset drops the mirror at once'] = async T => {
+    T.prompt('worktree'); T.dispatch('general-purpose', 'wt', {isolation: 'worktree'}); T.start('general-purpose');
+    await T.advance(14); const g = byName('general'); T.ok(g.mirror, 'in the mirror'); T.prompt('ใหม่');
+    T.ok(!g.mirror, 'mirror gone'); T.eq(g.skin.holder.scale.x, 1, 'not flipped');
+  };
 })();
