@@ -1495,6 +1495,8 @@ function afterEvent(e){
   const actor = e.agent_id ? (LIVE.bound[e.agent_id] || castFor(e.agent_type)) : m;
   if(name==='PostToolUse') actor.failStreak=0;
   if(name==='PostToolUseFailure' && (actor.failStreak=(actor.failStreak||0)+1)===2) gag('panic', 180, ()=>panic(actor));
+  const input=e.input||{};
+  if(name==='PreToolUse' && e.tool_name==='Bash' && GIT_TRAVEL.test(input.command||'')) gag('timemachine', 60, ()=>timeMachine(actor, input.command));
 }
 function handleEvent(e){
   const name=e.hook_event_name, m=byName('main');
@@ -1897,6 +1899,29 @@ function panic(a){
     bubble(WRONG[k%2], above(), .5);
   });
   hold(n*.35+.4, finish);
+}
+// change what an agent is shown doing, including the work step it is about to start
+function restate(a, g, short, long){
+  const w=[a.act, ...a.plan].filter(s=>s && s.type==='work').pop(); if(w) Object.assign(w, {g, short, long});
+  setState(a, g, short, long);
+}
+// git going back in time: the Time Machine rises under the agent, a time tunnel spins, and it sinks away again
+const GIT_TRAVEL = /\bgit (checkout|restore|revert|reset|stash pop)\b/;
+const TM_SCALE = .8, TM_LIFT = .45;   // the machine under the rider, and how high the rider stands on it
+function timeMachine(a, cmd){
+  const c=esc(String(cmd).slice(0,50));
+  restate(a,'⏪','ย้อนเวลา',`ย้อนเวลา <code>${c}</code>`); log(`${nameHTML(a)} ขึ้นไทม์แมชชีน ⏪ <code>${c}</code>`);
+  const src=PROP_OBJ['time-machine'] && PROP_OBJ['time-machine'][0]; if(!src) return;
+  const tm=src.clone(true); tm.position.set(0,0,0); tm.rotation.set(0,0,0); tm.scale.setScalar(TM_SCALE); a.g.add(tm);   // the prop clone keeps its spot in the lab otherwise
+  const lift=v=>Object.values(a.skins).forEach(s=>s.holder.position.y=v);
+  if(REDUCED){ fadeObj(tm,0,1,.3); lift(TM_LIFT); hold(2, ()=>{ lift(0); fadeObj(tm,1,0,.3,()=>a.g.remove(tm)); }); return; }
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,.06,8,40), new THREE.MeshBasicMaterial({color:toColor('oklch(0.8 0.12 300)'), transparent:true, opacity:.6, depthWrite:false}));
+  ring.rotation.x=Math.PI/2; ring.position.y=.9; ring.visible=false; a.g.add(ring);
+  tm.position.y=-.6;
+  tween(.5, k=>{ tm.position.y=-.6*(1-k); lift(TM_LIFT*k); }, ()=>{ ring.visible=true;
+    tween(1.5, (k,t)=>{ ring.rotation.z=t*6; ring.scale.setScalar(1+.25*Math.sin(t*5)); }, ()=>{
+      a.g.remove(ring); ring.geometry.dispose(); ring.material.dispose();
+      tween(.5, k=>{ tm.position.y=-.6*k; lift(TM_LIFT*(1-k)); }, ()=>a.g.remove(tm)); }); });
 }
 // pencil that writes by itself (Computer Pencil) hovering over the desk
 function autoPencil(a, dur=1.8){

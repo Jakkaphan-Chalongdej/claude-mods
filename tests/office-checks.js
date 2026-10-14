@@ -150,4 +150,18 @@
     T.ev('PostToolUseFailure', {tool_name: 'Bash'}); T.ev('PostToolUseFailure', {tool_name: 'Bash'}); paused = false;
     T.eq(logCount('ตื่นตระหนก'), p0, 'no panic while paused');
   };
+  T.checks['time machine: git restore rides once, then a one-minute cooldown'] = async T => {
+    T.prompt('ย้อน'); await T.advance(2); const m = byName('main'), kids = m.g.children.length;
+    T.ev('PreToolUse', {tool_name: 'Bash', input: {command: 'git status'}}); await T.advance(.3);
+    T.eq(m.state.g, '◆', 'git status is not a time trip');
+    T.ev('PreToolUse', {tool_name: 'Bash', input: {command: 'git restore src/a.ts'}}); await T.advance(.3);
+    T.eq(m.state.g, '⏪', 'badge shows the time trip'); T.ok(m.g.children.length > kids, 'the machine rides with main');
+    m.g.updateMatrixWorld(true);
+    for(const o of m.g.children.slice(kids)){ const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()), p = m.g.position;
+      T.ok(Math.hypot(c.x - p.x, c.z - p.z) < .6, `the machine is under main (${Math.hypot(c.x - p.x, c.z - p.z).toFixed(2)} m away)`); }
+    await T.advance(3.5);
+    T.eq(m.g.children.length, kids, 'the machine is gone'); T.eq(m.skin.holder.position.y, 0, 'main is back on the floor');
+    T.ev('PreToolUse', {tool_name: 'Bash', input: {command: 'git checkout main'}}); await T.advance(.3);
+    T.eq(m.state.g, '◆', 'cooldown blocks a second trip');
+  };
 })();
