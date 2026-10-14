@@ -1247,10 +1247,7 @@ const STAGES = [
       workAt(a,S.planTable,'…','คิด','อ่านผลสืบค้นแล้ววางแผน',1.6,'Idle',a=>useGadget(a,'plan'));
       ['แยก logic','แก้ UI','เพิ่มเทสต์'].forEach((s,i)=>workAt(a,S.planBoard,'▦',`ขั้น ${i+1}`,`เขียนแผนขั้นที่ ${i+1}: ${s}`,1.2,'Work',fx.note)); },
     report:()=>'แผน 3 ขั้นพร้อม'},
-  {dept:'eng', agent:'general', label:'เขียนโค้ด', job:(a,f)=>{
-      [S.engA,S.engB,S.engC].forEach((st,i)=>workAt(a,st,'✎',i===2?'Write':'Edit',`${i===2?'Write':'Edit'} <code>${f.files[i]}</code>`,1.8,'Work',a=>{
-        fx.screen(D.eng.screens)(a); fileTouch(f.files[i],'write',a);
-        if(i===0) useGadget(a, f.fixing?'fix':'edit'); })); },
+  {dept:'eng', agent:'general', label:'เขียนโค้ด', job:(a,f)=>demoSplitWork(a,f),
     report:f=>f.fixing?'แก้เทสต์ที่พังแล้ว':'แก้ 3 ไฟล์เรียบร้อย'},
   {dept:'qa', agent:'tester', label:'รันเทสต์', job:(a,f)=>{
       workAt(a,S.qaBench,'▶','test','Bash <code>npm test</code>',2,'Work',a=>{ setLamp(null); useGadget(a,'test'); });
@@ -1263,6 +1260,20 @@ const STAGES = [
       call(a,()=>score('100','#e0221a')); },
     report:()=>'อนุมัติ พร้อม 1 ข้อเสนอแนะ'},
 ];
+// the coder splits into three with the copy robot; each body edits one file at its own desk at the same time,
+// then the copies go back into the pocket and the real one carries the report to HQ
+function demoSplitWork(a, f){
+  const gate={type:'wait', dur:1e9, anim:'Idle'}; let left=3;
+  const edit=(b, st, i)=>{
+    workAt(b, st, '✎', i===2?'Write':'Edit', `${i===2?'Write':'Edit'} <code>${f.files[i]}</code>`, 2.4, 'Work', b=>{
+      fx.screen(D.eng.screens)(b); fileTouch(f.files[i],'write',b); if(i===0) useGadget(b, f.fixing?'fix':'edit'); });
+    call(b, ()=>{ if(--left===0) gate.dur=0; }); };
+  go(a, S.engA);
+  call(a, ()=>{ gadget(a,'🤖','หุ่นก๊อปปี้','แยกร่างช่วยเขียนโค้ด');
+    [S.engB, S.engC].forEach((st,k)=>{ const c=splitFrom(a, k+2); edit(c, st, k+1); go(c, S.engA); call(c, ()=>mergeClone(c)); }); });
+  edit(a, S.engA, 0);
+  a.plan.push(gate);
+}
 function newFeature(){
   if(LIVE.on) return;
   const base=FEATURES[fi++%FEATURES.length];

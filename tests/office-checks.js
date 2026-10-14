@@ -111,4 +111,15 @@
       T.ok(nose.distanceTo(h) < .5, `${n} nose is near the head (${nose.distanceTo(h).toFixed(2)} m)`);
       T.ok(fwd(c).dot(nose.clone().sub(h)) > 0, `${n} nose is in front of the head`); }
   };
+  T.checks['demo: the coder splits into three and merges back'] = async T => {
+    LIVE.on = false;
+    try{
+      filesReset('demo-project');
+      feat = {...FEATURES[0], stage: 2, pass: true, fixing: false, todo: STAGES.map(s => ({label: s.label, dept: s.dept, state: 'todo'}))};
+      let most = 0; dispatch();
+      for(let t = 0; t < 60 && feat.stage === 2; t += .5){ await T.advance(.5); most = Math.max(most, agents.length); }
+      T.eq(most, 8, 'three bodies at once'); T.eq(feat.stage, 3, 'coding stage finished');
+      await T.advance(6); T.eq(agents.length, 6, 'copies went back into the pocket');
+    } finally { LIVE.on = true; }
+  };
 })();
