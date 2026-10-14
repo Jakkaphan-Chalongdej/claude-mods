@@ -59,9 +59,51 @@ async function tap($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
   return result
 }
 
+const officeUrl = () => `http://127.0.0.1:${cfg.port}/agent-office-doraemon.html`
+
+async function isUp($: EngineInterface, url: string) {
+  try { return (await $.http.fetch(url, { method: 'HEAD' })).ok } catch { return false }
+}
+
+// /office: reuse a server already answering on the port (anyone's), else start one in the background,
+// then open the page in the default browser and give the link for Claude's own browser pane
+async function openOffice($: EngineInterface): Promise<string> {
+  const url = officeUrl()
+  let started = false
+  if (!(await isUp($, url))) {
+    if (!(await $.fs.exists(`${cfg.officeDir}/agent-office-doraemon.html`))) return `ไม่พบหน้า office ที่ ${cfg.officeDir} ตั้งค่า officeDir ใน /config`
+    const r = await $.process.run(['sh', '-c', 'nohup python3 -m http.server "$1" --bind 127.0.0.1 --directory "$2" >/dev/null 2>&1 & echo $!',
+      'sh', String(cfg.port), cfg.officeDir], { timeoutMs: 5000 })
+    const pid = Number(r.stdout.trim())
+    if (pid > 0) await update($, pidAtom, () => pid)
+    let up = false
+    for (let i = 0; i < 15 && !up; i++) { await $.clock.sleep(200); up = await isUp($, url) }
+    if (!up) return `เปิด server ไม่สำเร็จ ลองรันเอง: python3 -m http.server ${cfg.port} --bind 127.0.0.1 --directory "${cfg.officeDir}"`
+    started = true
+  }
+  try { await $.process.run(['sh', '-c', 'open "$1" 2>/dev/null || xdg-open "$1"', 'sh', url], { timeoutMs: 5000 }) } catch {}
+  return `เปิด office แล้ว: ${url}${started ? ` (เปิด server ที่ port ${cfg.port})` : ''}`
+}
+
+async function officeCommand($: EngineInterface) {
+  return { text: await openOffice($) }
+}
+
+// stop only the server this mod started; one the person started has no pid here
+async function sessionEnd($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
+  const result = await next(e)
+  const pid = await read($, pidAtom)
+  if (pid !== null) {
+    await update($, pidAtom, () => null)
+    try { await $.process.run(['kill', String(pid)], { timeoutMs: 2000 }) } catch {}
+  }
+  return result
+}
+
 // once a second: a crew idle for IDLE_MS gets its line cleared
 async function sessionStart($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
   const result = await next(e)
+  await $.command.register({ name: 'office', description: 'เปิด Doraemon Office ในเบราว์เซอร์' })
   $.clock.every(1000, async () => {
     const crew = await read($, crewAtom)
     if (crew.idleSince !== null && (await $.clock.now()) - crew.idleSince >= IDLE_MS) await show($, undefined)
@@ -85,4 +127,6 @@ export const register: Register = (on, options) => {
   on('classic.Notification', tap).catch(pass)
   on('classic.PreCompact', tap).catch(pass)
   on('session.start', sessionStart)
+  on('session.end', sessionEnd)
+  on('command.run', { command: 'office' }, officeCommand)
 }
