@@ -13,7 +13,9 @@
   T.tool = (id, type, tool, input={}) => T.ev('PreToolUse', {agent_id: id, agent_type: type, tool_name: tool, tool_use_id: 't' + (++n), input});
   T.stop = (id, type) => T.ev('SubagentStop', {agent_id: id, agent_type: type});
   T.advance = async sec => { for(let i = 0; i < sec / .05; i++){ stepWorld(.05, .05); if(i % 10 === 0) await new Promise(r => setTimeout(r)); } };
-  T.reset = async () => { speed = 0; paused = false; goLive(); await T.advance(12); };
+  // run until every agent has stopped moving and every effect has finished (trips through the Anywhere Door included)
+  T.settle = async (max = 40) => { for(let t = 0; t < max; t += .5){ if(agents.every(a => !a.act && !a.plan.length) && !fxs.length) return; await T.advance(.5); } };
+  T.reset = async () => { speed = 0; paused = false; goLive(); await T.settle(); };
   T.eq = (a, b, msg) => { if(a !== b) throw new Error(`${msg}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
   T.ok = (v, msg) => { if(!v) throw new Error(msg); };
   T.run = async only => { const out = [];
@@ -26,7 +28,7 @@
     T.prompt('งานทดสอบ'); T.dispatch('general-purpose', 'แก้ไฟล์'); const id = T.start('general-purpose');
     T.tool(id, 'general-purpose', 'Edit', {file_path: '/proj/a.ts'}); await T.advance(10);
     T.eq(byName('general').liveDept, 'eng', 'general works in the gadget lab');
-    T.stop(id, 'general-purpose'); T.ev('Stop'); await T.advance(15);
+    T.stop(id, 'general-purpose'); T.ev('Stop'); await T.settle();
     T.eq(LIVE.busy.general, false, 'general is free again');
     T.eq(agents.length, 6, 'six agents');
     T.eq(scene.children.length, base, 'nothing left in the scene');

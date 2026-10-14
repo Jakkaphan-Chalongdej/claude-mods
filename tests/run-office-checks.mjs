@@ -1,19 +1,34 @@
-// Run tests/office-checks.js in headless Chrome against the local preview server and print the results.
+// Run tests/office-checks.js in headless Chrome and print the results.
 //   node tests/run-office-checks.mjs [prefix] [--reduced]
-// Needs the page served at http://localhost:8765 (the "anime-office" launch config). Exits 1 if any check fails.
+// Serves the project itself on a free port (python's http.server drops connections under headless Chrome's parallel
+// model loads). Exits 1 if any check fails or the page logs an error.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { mkdtempSync, readFileSync, rmSync, existsSync, createReadStream, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, normalize, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const TYPES = {'.html':'text/html; charset=utf-8', '.js':'text/javascript', '.mjs':'text/javascript', '.json':'application/json',
+  '.jsonl':'text/plain', '.glb':'model/gltf-binary', '.png':'image/png', '.css':'text/css'};
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\.])+/, '');
+  const file = join(ROOT, path);
+  if(!file.startsWith(ROOT) || !existsSync(file) || !statSync(file).isFile()){ res.writeHead(404); res.end(); return; }
+  res.writeHead(200, {'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store'});
+  createReadStream(file).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const args = process.argv.slice(2), prefix = args.find(a => !a.startsWith('--')) || '';
-const url = 'http://localhost:8765/agent-office-doraemon.html?test=1' + (args.includes('--reduced') ? '&reduced=1' : '');
+const url = `http://127.0.0.1:${server.address().port}/agent-office-doraemon.html?test=1` + (args.includes('--reduced') ? '&reduced=1' : '');
 const profile = mkdtempSync(join(tmpdir(), 'office-checks-'));
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
   '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--window-size=1280,800', 'about:blank'], {stdio: 'ignore'});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const done = code => { chrome.kill(); try{ rmSync(profile, {recursive: true, force: true}); }catch(e){} process.exit(code); };
+const done = code => { chrome.kill(); server.close(); try{ rmSync(profile, {recursive: true, force: true}); }catch(e){} process.exit(code); };
 
 let port = 0;
 for(let i = 0; i < 100 && !port; i++){ await sleep(100);
