@@ -13,13 +13,13 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "live", "events.jsonl")
+OUT = os.environ.get("OFFICE_FEED") or os.path.join(HERE, "..", "live", "events.jsonl")   # OFFICE_FEED: tests only
 MAX_BYTES = 400_000   # when the feed grows past this, keep only the newest lines
 KEEP_LINES = 1500
 
 TOOL_FIELDS = {        # tool_input fields worth showing, and how much of each
     "file_path": 160, "path": 160, "notebook_path": 160, "pattern": 120,
-    "command": 160, "description": 120, "subagent_type": 60, "url": 160, "query": 120,
+    "command": 160, "description": 120, "subagent_type": 60, "url": 160, "query": 120, "isolation": 20,
 }
 
 
@@ -36,9 +36,12 @@ def trim(value, n, keep_end=False):
 def main():
     data = json.load(sys.stdin)
     ev = {"ts": time.time()}
-    for k in ("hook_event_name", "session_id", "agent_id", "agent_type", "tool_name", "tool_use_id", "cwd"):
+    for k in ("hook_event_name", "session_id", "agent_id", "agent_type", "tool_name", "tool_use_id", "cwd",
+              "notification_type", "trigger"):
         if data.get(k):
             ev[k] = data[k]
+    if data.get("message"):
+        ev["message"] = trim(data["message"], 160)
     tool_input = data.get("tool_input") or {}
     if isinstance(tool_input, dict):
         picked = {k: trim(tool_input[k], n, k in PATH_FIELDS) for k, n in TOOL_FIELDS.items() if tool_input.get(k)}
