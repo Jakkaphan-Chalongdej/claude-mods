@@ -141,7 +141,9 @@ aside h2{font:11px "Silkscreen",monospace;letter-spacing:.06em;color:var(--ink-3
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const QS = new URLSearchParams(location.search);
+const TEST = QS.has('test');   // in-page checks: no demo, no feed polling (tests/office-checks.js drives everything)
+const REDUCED = QS.has('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 // OKLCH → three.Color via a 1px canvas (browser does the conversion)
 const toColor = (() => { const c=document.createElement('canvas').getContext('2d'); return s => { c.fillStyle=s; c.fillRect(0,0,1,1); const d=c.getImageData(0,0,1,1).data; return new THREE.Color(d[0]/255,d[1]/255,d[2]/255); }; })();
@@ -1351,7 +1353,8 @@ setInterval(()=>{ const hot=[...FILES.map.values()].some(f=>performance.now()-f.
 // subagent it dispatches, in parallel when they run in parallel — and each subagent's tool calls move
 // its character to the matching room.
 const LIVE = {on:false, lastTs:0, session:null, lastAt:0, stopped:false, bound:{}, pending:[], busy:{}, lastPoll:0};
-const FEED = 'live/events.jsonl';
+// ?feed=live/fake.jsonl reads a scripted session from tools/fake-events.py instead of the real hook feed
+const FEED = /^[\w-]+(\/[\w-]+)*\.jsonl$/.test(QS.get('feed')||'') ? QS.get('feed') : 'live/events.jsonl';
 // which room a tool call belongs in
 function deptForTool(name, input){
   const n=name||'', cmd=(input&&input.command)||'';
@@ -1862,23 +1865,30 @@ const FURN_LIST = ['lampSquareTable','lampRoundTable','table','televisionVintage
     for(let i=0;i<TEAM.length;i++) await makeAgent(TEAM[i], i);
     furnishTech();
     $('loading').remove(); renderTeam(); drawBoard(null); await loadSkins();
-    log('ออฟฟิศเปิดแล้ว'); setTimeout(()=>{ if(!LIVE.on) newFeature(); }, 1500); pollFeed();
+    log('ออฟฟิศเปิดแล้ว'); window.OFFICE_READY=true;
+    if(TEST){ goLive(); return; }
+    setTimeout(()=>{ if(!LIVE.on) newFeature(); }, 1500); pollFeed();
   }catch(e){ console.error(e); $('loading').textContent='โหลดโมเดลไม่สำเร็จ: '+(e.message||e); }
 })();
 
-const clock=new THREE.Clock(), tmp=new THREE.Vector3(); let techT=0;
-(function loop(){
-  const raw=Math.min(clock.getDelta(),.05), dt=paused?0:raw*speed;
+const clock=new THREE.Clock(), tmp=new THREE.Vector3(); let techT=0, SIM_T=0;
+// one step of the world; the render loop calls it every frame, tests/office-checks.js calls it to move time by hand
+function stepWorld(dt, raw){
+  SIM_T+=dt;
   if(FREEZE){ FREEZE.t-=dt; if(FREEZE.t<=0){ FREEZE=null; renderer.domElement.style.filter=''; } }
-  agents.forEach(a=>{ if(FREEZE && a!==FREEZE.by) return; tick(a,dt); Object.values(a.skins).forEach(s=>s.mixer&&s.mixer.update(dt)); });
+  [...agents].forEach(a=>{ if(FREEZE && a!==FREEZE.by) return; tick(a,dt); Object.values(a.skins).forEach(s=>s.mixer&&s.mixer.update(dt)); });
   for(let i=glows.length-1;i>=0;i--){ const g=glows[i]; g.t-=dt*.7; g.m.emissive.copy(g.c).multiplyScalar(Math.max(0,g.t)*.6); if(g.t<=0) glows.splice(i,1); }
   for(let i=fxs.length-1;i>=0;i--) if(!fxs[i](dt)) fxs.splice(i,1);
   if(!REDUCED && !paused) CLOUDS.forEach(c=>{ c.position.x+=c.userData.v*raw; if(c.position.x>110) c.position.x=-60; });
-  idleT -= dt; if(idleT<=0){ idleT = 25+Math.random()*20;
+  if(!TEST){ idleT -= dt; if(idleT<=0){ idleT = 25+Math.random()*20;
     const resting = agents.filter(a=>a.room==='lounge' && !a.act && !a.plan.length);
-    if(resting.length) useGadget(resting[Math.floor(Math.random()*resting.length)], 'idle'); }
-  if(selected){ tmp.copy(selected.g.position).sub(controls.target).multiplyScalar(REDUCED?1:Math.min(1,raw*4)); controls.target.add(tmp); camera.position.add(tmp); }
+    if(resting.length) useGadget(resting[Math.floor(Math.random()*resting.length)], 'idle'); } }
   techT+=dt; if(TECH.length) updateTech(dt, techT);
+}
+(function loop(){
+  const raw=Math.min(clock.getDelta(),.05), dt=paused?0:raw*speed;
+  stepWorld(dt, raw);
+  if(selected){ tmp.copy(selected.g.position).sub(controls.target).multiplyScalar(REDUCED?1:Math.min(1,raw*4)); controls.target.add(tmp); camera.position.add(tmp); }
   updateLabels(); controls.update(); renderer.render(scene,camera); requestAnimationFrame(loop);
 })();
 </script>
