@@ -15,7 +15,7 @@
   T.advance = async sec => { for(let i = 0; i < sec / .05; i++){ stepWorld(.05, .05); if(i % 10 === 0) await new Promise(r => setTimeout(r)); } };
   // run until every agent has stopped moving and every effect has finished (trips through the Anywhere Door included)
   T.settle = async (max = 40) => { for(let t = 0; t < max; t += .5){ if(agents.every(a => !a.act && !a.plan.length && !a.merging) && !fxs.length) return; await T.advance(.5); } };
-  T.reset = async () => { speed = 0; paused = false; goLive(); await T.settle(); };
+  T.reset = async () => { speed = 0; paused = false; goLive(); if(typeof GAG_LAST !== 'undefined') for(const k in GAG_LAST) delete GAG_LAST[k]; await T.settle(); };
   T.eq = (a, b, msg) => { if(a !== b) throw new Error(`${msg}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
   T.ok = (v, msg) => { if(!v) throw new Error(msg); };
   T.run = async only => { const out = [];
@@ -121,5 +121,33 @@
       T.eq(most, 8, 'three bodies at once'); T.eq(feat.stage, 3, 'coding stage finished');
       await T.advance(6); T.eq(agents.length, 6, 'copies went back into the pocket');
     } finally { LIVE.on = true; }
+  };
+  const logCount = s => [...$('log').children].filter(li => li.textContent.includes(s)).length;
+  T.checks['panic: two failures in a row, then a 3-minute cooldown'] = async T => {
+    T.prompt('build พัง'); const p0 = logCount('ตื่นตระหนก');
+    const fail = () => T.ev('PostToolUseFailure', {tool_name: 'Bash', input: {command: 'npm run build'}});
+    fail(); T.eq(logCount('ตื่นตระหนก'), p0, 'one failure is not a panic');
+    fail(); T.eq(logCount('ตื่นตระหนก'), p0 + 1, 'the second failure in a row panics');
+    await T.advance(4);
+    T.ev('PostToolUse', {tool_name: 'Bash', input: {command: 'npm run build'}}); fail(); fail();
+    T.eq(logCount('ตื่นตระหนก'), p0 + 1, 'cooldown holds');
+    await T.advance(181); T.ev('PostToolUse', {tool_name: 'Bash'}); fail(); fail();
+    T.eq(logCount('ตื่นตระหนก'), p0 + 2, 'panics again after the cooldown');
+  };
+  T.checks['panic: failures from different bodies do not add up'] = async T => {
+    T.prompt('สองคนพัง'); const p0 = logCount('ตื่นตระหนก'); T.dispatch('general-purpose', 'แก้'); const id = T.start('general-purpose');
+    T.ev('PostToolUseFailure', {tool_name: 'Bash'});
+    T.ev('PostToolUseFailure', {agent_id: id, agent_type: 'general-purpose', tool_name: 'Bash'});
+    T.eq(logCount('ตื่นตระหนก'), p0, 'one failure each is not a panic');
+  };
+  T.checks['panic: nothing is left on the floor afterwards'] = async T => {
+    T.prompt('พังแล้วเก็บ'); await T.settle(); const base = scene.children.length;
+    T.ev('PostToolUseFailure', {tool_name: 'Bash'}); T.ev('PostToolUseFailure', {tool_name: 'Bash'});
+    T.ok(logCount('ตื่นตระหนก') > 0, 'panicked'); await T.settle(); T.eq(scene.children.length, base, 'thrown gadgets cleaned up');
+  };
+  T.checks['gag: a paused office plays no gags'] = async T => {
+    T.prompt('หยุด'); const p0 = logCount('ตื่นตระหนก'); paused = true;
+    T.ev('PostToolUseFailure', {tool_name: 'Bash'}); T.ev('PostToolUseFailure', {tool_name: 'Bash'}); paused = false;
+    T.eq(logCount('ตื่นตระหนก'), p0, 'no panic while paused');
   };
 })();

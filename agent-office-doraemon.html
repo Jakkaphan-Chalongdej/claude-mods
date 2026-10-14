@@ -1483,10 +1483,22 @@ function goLive(){
   feat=null; drawBoard(null); renderSteps(null); setLamp(null); filesReset('');
   log('<span class="k">LIVE</span> ต่อกับ Claude Code แล้ว · รอคำสั่งจาก user');
 }
+// subagent reports and task notifications also arrive as prompts; they are not the user asking for something new
+const AGENT_MSG = /^\s*<(agent-message|task-notification|system-reminder|local-command|command-)/;
 function onEvent(e){
+  if(handleEvent(e)===false) return;
+  afterEvent(e);
+}
+// cartoon moments layered on top of the state the event just set
+function afterEvent(e){
   const name=e.hook_event_name, m=byName('main');
-  // subagent reports and task notifications also arrive as prompts; they are not the user asking for something new
-  if(name==='UserPromptSubmit' && /^\s*<(agent-message|task-notification|system-reminder|local-command|command-)/.test(e.prompt||'')) return;
+  const actor = e.agent_id ? (LIVE.bound[e.agent_id] || castFor(e.agent_type)) : m;
+  if(name==='PostToolUse') actor.failStreak=0;
+  if(name==='PostToolUseFailure' && (actor.failStreak=(actor.failStreak||0)+1)===2) gag('panic', 180, ()=>panic(actor));
+}
+function handleEvent(e){
+  const name=e.hook_event_name, m=byName('main');
+  if(name==='UserPromptSubmit' && AGENT_MSG.test(e.prompt||'')) return false;
   if(name==='UserPromptSubmit'){
     LIVE.session=e.session_id; LIVE.lastAt=e.ts; LIVE.stopped=false; filesReset(e.cwd); resetCrew();
     const text=(e.prompt||'คำสั่งใหม่').trim();
@@ -1498,7 +1510,7 @@ function onEvent(e){
   }
   // follow the session that spoke last; switch to another one once it has finished or gone quiet for a minute
   if(LIVE.session && e.session_id && e.session_id!==LIVE.session){
-    if(!(LIVE.stopped || e.ts-LIVE.lastAt>60)) return;
+    if(!(LIVE.stopped || e.ts-LIVE.lastAt>60)) return false;
     LIVE.session=e.session_id; resetCrew(); feat=null;
   }
   if(!LIVE.session) LIVE.session=e.session_id;
@@ -1859,6 +1871,32 @@ function removeClone(c){
   c.badge.material.map.dispose(); c.badge.material.dispose(); c.paper.material.dispose();
   c.nose.geometry.dispose(); c.nose.material.dispose();
   renderTeam();
+}
+// ───────────── gags: cartoon moments tied to real events, each at most once per cooldown ─────────────
+const GAG_LAST={};
+function gag(key, cooldown, fn){
+  if(paused) return false;
+  if(key in GAG_LAST && SIM_T-GAG_LAST[key]<cooldown) return false;
+  GAG_LAST[key]=SIM_T; fn(); return true;
+}
+// two failures in a row: dig through the pocket in a panic, throw out the wrong gadgets, then find the right one
+const WRONG = ['ไม่ใช่อันนี้!','อันนี้ก็ไม่ใช่!'];
+function panic(a){
+  const pick=GADGETS.fix[Math.floor(Math.random()*GADGETS.fix.length)], above=()=>headPos(a).add(new THREE.Vector3(0,1.1,0));
+  log(`${nameHTML(a)} ตื่นตระหนก ค้นกระเป๋า… เจอ<b>${pick[1]}</b>`);
+  const finish=()=>{ play(a, a.act&&a.act.anim||'Idle'); gadget(a, ...pick); };
+  if(REDUCED){ bubble(WRONG[0], above(), 1.2); hold(1, finish); return; }
+  play(a,'Work',true);
+  const ids=Object.keys(GADGET_CACHE).filter(id=>id!=='copy-robot' && id!==pick[3]), n=3+Math.floor(Math.random()*2);
+  for(let k=0;k<n;k++) hold(k*.35, ()=>{
+    const id=ids[Math.floor(Math.random()*ids.length)], back=fwd(a).multiplyScalar(-1);
+    const side=new THREE.Vector3(back.z,0,-back.x).multiplyScalar((Math.random()-.5)*2);
+    const from=headPos(a), to=a.g.position.clone().addScaledVector(back,1.6+Math.random()).add(side).setY(.15);
+    spawn(id, from, 1.6).then(o=>{ if(!o) return; o.rotation.set(Math.random()*3, Math.random()*3, 0);
+      arc(o, from, to, .6, 1.4, ()=>arc(o, to, to.clone().addScaledVector(back,.4), .25, .25, ()=>popOut(o,1.6,.3))); });
+    bubble(WRONG[k%2], above(), .5);
+  });
+  hold(n*.35+.4, finish);
 }
 // pencil that writes by itself (Computer Pencil) hovering over the desk
 function autoPencil(a, dur=1.8){
