@@ -1473,7 +1473,7 @@ function setMode(on){
 }
 function goLive(){
   setMode(true);
-  resetCrew();
+  resetCrew(); endParty();
   // stop the scripted demo where it is and send everyone home
   agents.forEach(a=>{ a.paper.visible=false; a.liveDept=null;
     a.plan=[]; if(!busyMove(a)) a.act=null;
@@ -1486,6 +1486,9 @@ function goLive(){
 // subagent reports and task notifications also arrive as prompts; they are not the user asking for something new
 const AGENT_MSG = /^\s*<(agent-message|task-notification|system-reminder|local-command|command-)/;
 function onEvent(e){
+  const name=e.hook_event_name, real=!(name==='UserPromptSubmit' && AGENT_MSG.test(e.prompt||''));
+  // live work always wins over a party: clear it before the event plans anyone's next move
+  if(real && PARTY && (name==='UserPromptSubmit' || (name==='PreToolUse' && (!LIVE.session || e.session_id===LIVE.session)))) endParty();
   if(handleEvent(e)===false) return;
   afterEvent(e);
 }
@@ -1497,6 +1500,8 @@ function afterEvent(e){
   if(name==='PostToolUseFailure' && (actor.failStreak=(actor.failStreak||0)+1)===2) gag('panic', 180, ()=>panic(actor));
   const input=e.input||{};
   if(name==='PreToolUse' && e.tool_name==='Bash' && GIT_TRAVEL.test(input.command||'')) gag('timemachine', 60, ()=>timeMachine(actor, input.command));
+  if(name==='Stop' && !e.agent_id && feat){ const subs=feat.todo.filter(x=>x.key && x.key.startsWith('sub:'));
+    if(subs.length>=3) party(subs.map(x=>String(x.who||'').replace(/[②③]/g,''))); }
 }
 function handleEvent(e){
   const name=e.hook_event_name, m=byName('main');
@@ -1922,6 +1927,36 @@ function timeMachine(a, cmd){
     tween(1.5, (k,t)=>{ ring.rotation.z=t*6; ring.scale.setScalar(1+.25*Math.sin(t*5)); }, ()=>{
       a.g.remove(ring); ring.geometry.dispose(); ring.material.dispose();
       tween(.5, k=>{ tm.position.y=-.6*k; lift(TM_LIFT*(1-k)); }, ()=>a.g.remove(tm)); }); });
+}
+// a big job (three or more subagents) ends with everyone who helped eating dorayaki round the chabudai
+let PARTY=null;
+const PARTY_SEATS = n => [...Array(n)].map((_,k)=>{ const ang=k/n*Math.PI*2, x=Math.sin(ang)*1.35, z=Math.cos(ang)*1.35;
+  return {pos:new THREE.Vector3(LOUNGE.cx+x,0,LOUNGE.cz+z), face:Math.atan2(-x,-z), room:'lounge'}; });
+function party(names){
+  const m=byName('main'), crew=[m, ...[...new Set(names)].map(byName).filter(p=>p && p!==m)], seats=PARTY_SEATS(crew.length);
+  const P=PARTY={crew, snacks:[], seated:0, t:0, fed:false};
+  log(`🥞 ปาร์ตี้โดรายากิ · ${crew.map(nameHTML).join(' ')}`);
+  crew.forEach((p,k)=>{
+    if(p===m) p.plan=p.plan.filter(s=>!(s.type==='go' && s.st===S.hqDesk));   // main hands in the answer first
+    else { p.plan=[]; if(!busyMove(p)) p.act=null; }
+    go(p, seats[k]); call(p, ()=>{ if(PARTY!==P) return; play(p,'Sit'); setState(p,'🥞','ปาร์ตี้','ปาร์ตี้โดรายากิ'); P.seated++; });
+  });
+  fxs.push(dt=>{ if(PARTY!==P) return false; P.t+=dt;
+    if(P.seated===crew.length || P.t>14){ P.fed=true; feast(P, seats); }
+    return !P.fed; });
+}
+function feast(P, seats){
+  bubble('อิทาดาคิมัส!', new THREE.Vector3(LOUNGE.cx,2.6,LOUNGE.cz), 1.6);
+  P.crew.forEach((p,k)=>{ const at=new THREE.Vector3(LOUNGE.cx,.45,LOUNGE.cz).lerp(seats[k].pos.clone().setY(.45),.45);
+    spawn('dorayaki', at, .01).then(o=>{ if(!o) return; if(PARTY!==P){ scene.remove(o); return; } P.snacks.push(o); popIn(o,1.6); }); });
+  hold(1.2, ()=>{ if(PARTY!==P) return; P.snacks.forEach(o=>popOut(o,1.6)); P.snacks=[]; P.crew.forEach(p=>eat(p,'dorayaki')); });
+  hold(4.5, ()=>{ if(PARTY===P) endParty(); });
+}
+function endParty(){
+  const P=PARTY; if(!P) return; PARTY=null; P.snacks.forEach(o=>scene.remove(o));
+  P.crew.forEach(p=>{ p.plan=[]; if(!busyMove(p)) p.act=null;
+    if(p.name==='main'){ setState(p,'z','ว่าง','รองานถัดไป'); go(p,S.hqDesk); call(p,()=>play(p,'Idle')); }
+    else { setState(p,'z','พัก','พักที่ห้องนั่งเล่น'); go(p,p.home); call(p,()=>play(p,'Sit')); } });
 }
 // pencil that writes by itself (Computer Pencil) hovering over the desk
 function autoPencil(a, dur=1.8){

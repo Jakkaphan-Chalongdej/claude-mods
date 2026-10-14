@@ -164,4 +164,24 @@
     T.ev('PreToolUse', {tool_name: 'Bash', input: {command: 'git checkout main'}}); await T.advance(.3);
     T.eq(m.state.g, '◆', 'cooldown blocks a second trip');
   };
+  const bigTask = T => { T.prompt('งานใหญ่');
+    return [['general-purpose'], ['general-purpose'], ['Explore'], ['Plan']].map(([t]) => { T.dispatch(t, 'งาน'); return [T.start(t), t]; }); };
+  T.checks['party: four subagents end with dorayaki for the real characters'] = async T => {
+    const base = scene.children.length, jobs = bigTask(T);
+    await T.advance(3); jobs.forEach(([id, t]) => T.stop(id, t)); T.ev('Stop');
+    T.ok(typeof PARTY !== 'undefined' && PARTY, 'party started');
+    T.eq(PARTY.crew.map(p => p.name).sort().join(), 'Explore,Plan,general,main', 'real characters and main, no clones');
+    await T.advance(30); T.ok(!PARTY, 'party ended on its own');
+    await T.settle(); T.eq(scene.children.length, base, 'no dorayaki left');
+  };
+  T.checks['party: a new prompt cancels it at once'] = async T => {
+    const jobs = bigTask(T); await T.advance(3); jobs.forEach(([id, t]) => T.stop(id, t)); T.ev('Stop');
+    await T.advance(2); T.ok(typeof PARTY !== 'undefined' && PARTY, 'party started'); T.prompt('ด่วน');
+    T.ok(!PARTY, 'cancelled'); T.eq(byName('main').liveDept, 'hq', 'main is back at work');
+  };
+  T.checks['party: two subagents is not a party'] = async T => {
+    T.prompt('งานเล็ก'); T.dispatch('general-purpose', '1'); const a = T.start('general-purpose');
+    T.dispatch('Explore', '2'); const b = T.start('Explore');
+    T.stop(a, 'general-purpose'); T.stop(b, 'Explore'); T.ev('Stop'); T.ok(typeof PARTY === 'undefined' || !PARTY, 'no party');
+  };
 })();
