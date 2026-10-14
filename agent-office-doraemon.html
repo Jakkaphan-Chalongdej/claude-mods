@@ -24,6 +24,7 @@
   --rev:  oklch(0.5 0.03 260);
   --ok:   oklch(0.58 0.13 150);
   --bad:  oklch(0.56 0.17 28);
+  --wait: oklch(0.78 0.15 85);
   --ease: cubic-bezier(.22,1,.36,1);
   --read: oklch(0.52 0.15 300);
   --write: oklch(0.6 0.15 55);
@@ -999,7 +1000,7 @@ function drawBadge(a){
   const w=Math.min(c.width, g.measureText(txt).width+34);
   const x=(c.width-w)/2;
   g.fillStyle=cssHex('--paper'); g.beginPath(); g.roundRect(x,4,w,54,10); g.fill();
-  g.lineWidth=3; g.strokeStyle = st.tone==='bad'?cssHex('--bad'):st.tone==='ok'?cssHex('--ok'):cssHex(D[a.dept].col); g.stroke();
+  g.lineWidth=3; g.strokeStyle = st.tone==='bad'?cssHex('--bad'):st.tone==='ok'?cssHex('--ok'):st.tone==='wait'?cssHex('--wait'):cssHex(D[a.dept].col); g.stroke();
   g.fillStyle=cssHex('--ink'); g.textBaseline='middle'; g.fillText(txt,x+17,33);
   a.badge.material.map.needsUpdate=true;
   a.badge.material.opacity = st.idle ? .7 : 1;
@@ -1476,7 +1477,7 @@ function setMode(on){
 }
 function goLive(){
   setMode(true);
-  resetCrew(); endParty();
+  resetCrew(); endParty(); endWait();
   // stop the scripted demo where it is and send everyone home
   agents.forEach(a=>{ a.paper.visible=false; a.liveDept=null;
     a.plan=[]; if(!busyMove(a)) a.act=null;
@@ -1490,8 +1491,10 @@ function goLive(){
 const AGENT_MSG = /^\s*<(agent-message|task-notification|system-reminder|local-command|command-)/;
 function onEvent(e){
   const name=e.hook_event_name, real=!(name==='UserPromptSubmit' && AGENT_MSG.test(e.prompt||''));
-  // live work always wins over a party: clear it before the event plans anyone's next move
-  if(real && PARTY && (name==='UserPromptSubmit' || (name==='PreToolUse' && (!LIVE.session || e.session_id===LIVE.session)))) endParty();
+  const ours = name==='UserPromptSubmit' || !LIVE.session || e.session_id===LIVE.session;
+  // clear the waiting bell and any party before the event plans anyone's next move
+  if(real && ours && WAITING && WAIT_ENDS.test(name)) endWait();
+  if(real && PARTY && (name==='UserPromptSubmit' || (name==='PreToolUse' && ours))) endParty();
   if(handleEvent(e)===false) return;
   afterEvent(e);
 }
@@ -1505,6 +1508,8 @@ function afterEvent(e){
   if(name==='PreToolUse' && e.tool_name==='Bash' && GIT_TRAVEL.test(input.command||'')) gag('timemachine', 60, ()=>timeMachine(actor, input.command));
   if(name==='Stop' && !e.agent_id && feat){ const subs=feat.todo.filter(x=>x.key && x.key.startsWith('sub:'));
     if(subs.length>=3) party(subs.map(x=>String(x.who||'').replace(/[②③]/g,''))); }
+  if(name==='Notification' && isPermission(e)) startWait();
+  if(name==='PreCompact') gag('compact', 30, ()=>compactMemory(e.trigger));
 }
 function handleEvent(e){
   const name=e.hook_event_name, m=byName('main');
@@ -2016,6 +2021,44 @@ function exitMirror(a){
 }
 function dropMirror(a){   // instantly, for resets
   a.mirrorWant=false; const M=a.mirror; if(!M) return; a.mirror=null; flipBody(a,1); if(M.obj) scene.remove(M.obj); drawBadge(a);
+}
+// waiting for the user to approve a tool: Doraemon turns to the camera with a ringing bell until the next event
+let WAITING=null;
+const WAIT_ENDS = /^(PreToolUse|PostToolUse|PostToolUseFailure|UserPromptSubmit|Stop)$/;
+const isPermission = e => e.notification_type ? e.notification_type==='permission_prompt' : /permission/i.test(e.message||'');
+function startWait(){
+  if(WAITING) return; const m=byName('main');
+  const W=WAITING={state:{...m.state}, title:document.title};
+  m.g.rotation.y=Math.atan2(camera.position.x-m.g.position.x, camera.position.z-m.g.position.z);
+  setState(m,'!','รอคุณ','รอคุณอนุมัติ','wait');
+  W.bell=makeSprite((g,w,h)=>{ g.font='64px serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('🔔',w/2,h/2+4); }, 96, 96, .7);
+  W.bell.position.set(.75,1.7,0); m.g.add(W.bell); label(W.bell, 1.8);
+  const txt='🔔 รอคุณอนุมัติ';
+  W.sign=makeSprite((g,w,h)=>{ g.fillStyle='#fffbea'; g.beginPath(); g.roundRect(3,3,w-6,h-6,18); g.fill(); g.lineWidth=5; g.strokeStyle=cssHex('--wait'); g.stroke();
+    g.fillStyle=cssHex('--ink'); g.font='600 32px "IBM Plex Sans Thai"'; g.textBaseline='middle'; g.fillText(txt,20,h/2+1); }, 32*txt.length*.62+50, 60, .7);
+  W.sign.position.set(0,3.6,0); m.g.add(W.sign); label(W.sign, 2);   // above the name badge
+  document.title='🔔 '+W.title; log(`${nameHTML(m)} 🔔 รอคุณอนุมัติ`);
+  let t=0; fxs.push(dt=>{ if(WAITING!==W) return false; t+=dt; if(!REDUCED) W.bell.material.rotation=Math.sin(t*18)*.35; return true; });
+}
+function endWait(){
+  const W=WAITING; if(!W) return; WAITING=null; const m=byName('main');
+  [W.bell, W.sign].forEach(s=>{ m.g.remove(s); s.material.map.dispose(); s.material.dispose(); });
+  document.title=W.title; setState(m, W.state.g, W.state.short, W.state.long, W.state.tone);
+}
+// the conversation is being compacted: the board's pages fly into Memory Bread and Doraemon eats it
+function compactMemory(trigger){
+  const m=byName('main'); log(`${nameHTML(m)} ย่อความจำ (${trigger==='manual'?'manual':'auto'})`);
+  m.plan=[]; if(!busyMove(m)) m.act=null;
+  go(m, S.hqBoard);
+  call(m, ()=>{ setState(m,'🍞','ย่อความจำ','ย่อความจำลงขนมปังช่วยจำ');
+    const at=headPos(m).addScaledVector(fwd(m),.6);
+    if(!REDUCED) for(let k=0;k<5;k++) hold(k*.2, ()=>{
+      const p=new THREE.Mesh(new THREE.PlaneGeometry(.42,.3), new THREE.MeshLambertMaterial({color:0xfbf8ef, side:THREE.DoubleSide}));
+      const from=D.hq.board.position.clone().add(new THREE.Vector3((Math.random()-.5)*3,(Math.random()-.5)*1.5,.3)); p.position.copy(from); scene.add(p);
+      arc(p, from, at, .7, .8, ()=>{ scene.remove(p); p.geometry.dispose(); p.material.dispose(); }); });
+    hold(REDUCED?0:1.6, ()=>eat(m,'memory-bread', ()=>bubble('ย่อความจำแล้ว!', headPos(m).add(new THREE.Vector3(0,1.4,0)), 1.4))); });
+  wait(m, 3.5, 'Idle');
+  call(m, ()=>setState(m,'◆','ทำงานต่อ','ทำงานต่อหลังย่อความจำ')); go(m, S.hqDesk);
 }
 // pencil that writes by itself (Computer Pencil) hovering over the desk
 function autoPencil(a, dur=1.8){

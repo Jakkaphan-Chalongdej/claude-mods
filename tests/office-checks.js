@@ -204,4 +204,26 @@
     await T.advance(14); const g = byName('general'); T.ok(g.mirror, 'in the mirror'); T.prompt('ใหม่');
     T.ok(!g.mirror, 'mirror gone'); T.eq(g.skin.holder.scale.x, 1, 'not flipped');
   };
+  const waiting = () => typeof WAITING !== 'undefined' && !!WAITING;
+  T.checks['wait: a permission prompt rings the bell until the next tool runs'] = async T => {
+    T.prompt('ขออนุญาต'); const m = byName('main'), title = document.title;
+    T.ev('Notification', {notification_type: 'idle_prompt', message: 'Claude is waiting for your input'}); T.ok(!waiting(), 'an idle prompt is ignored');
+    T.ev('Notification', {notification_type: 'permission_prompt', message: 'Claude needs your permission to use Bash'});
+    T.ok(waiting(), 'waiting'); T.eq(m.state.short, 'รอคุณ', 'badge says waiting for you');
+    T.eq(m.state.tone, 'wait', 'wait tone'); T.ok(document.title.startsWith('🔔'), 'tab title rings');
+    await T.advance(2); T.ev('PostToolUse', {tool_name: 'Bash', input: {command: 'ls'}});
+    T.ok(!waiting(), 'answered'); T.eq(document.title, title, 'title restored'); T.ok(m.state.short !== 'รอคุณ', 'badge restored');
+  };
+  T.checks['wait: a notification without a type counts if it mentions permission'] = async T => {
+    T.prompt('ขออนุญาต'); T.ev('Notification', {message: 'Claude needs your permission to use Edit'});
+    T.ok(waiting(), 'waiting'); T.prompt('ตอบแล้ว'); T.ok(!waiting(), 'a new prompt ends it');
+  };
+  T.checks['compact: PreCompact feeds memory bread, at most every 30 s'] = async T => {
+    T.prompt('ยาว'); const n0 = logCount('ย่อความจำ (');
+    T.ev('PreCompact', {trigger: 'auto'}); T.eq(logCount('ย่อความจำ ('), n0 + 1, 'logged');
+    T.ok($('log').firstChild.textContent.includes('(auto)'), 'says auto');
+    T.ev('PreCompact', {trigger: 'manual'}); T.eq(logCount('ย่อความจำ ('), n0 + 1, 'cooldown');
+    await T.advance(31); T.ev('PreCompact', {trigger: 'manual'}); T.eq(logCount('ย่อความจำ ('), n0 + 2, 'again after 30 s');
+    T.ok([...$('log').children].some(li => li.textContent.includes('(manual)')), 'says manual');
+  };
 })();
