@@ -1,0 +1,13 @@
+{
+  "name": "office",
+  "version": "0.1.0",
+  "description": "Doraemon Office: feeds Claude Code activity to the office page, /office opens it, and a status line says who is doing what",
+  "author": { "name": "jakkaphan.c" },
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "officeDir": { "type": "string", "title": "Office folder", "description": "Folder holding agent-office-doraemon.html and live/", "default": "/Users/jakkaphan.c/code/custom-claude" },
+    "port": { "type": "string", "title": "Port", "description": "Port of the local office server", "default": "8765" },
+    "statusLine": { "type": "string", "title": "Status line", "description": "Show who is doing what in the status line", "default": "on", "options": ["on", "off"] }
+  }
+}
