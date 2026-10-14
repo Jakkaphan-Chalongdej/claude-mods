@@ -226,4 +226,50 @@
     await T.advance(31); T.ev('PreCompact', {trigger: 'manual'}); T.eq(logCount('ย่อความจำ ('), n0 + 2, 'again after 30 s');
     T.ok([...$('log').children].some(li => li.textContent.includes('(manual)')), 'says manual');
   };
+  // final review fixes
+  T.checks['fix: a merging clone never takes a new job'] = async T => {
+    T.prompt('p1'); T.dispatch(gen, '1'); T.start(gen); T.dispatch(gen, '2'); T.start(gen); T.dispatch(gen, '3'); const c = T.start(gen);
+    await T.advance(10); T.stop(c, gen);
+    const c3 = byName('general③'); for(let t = 0; t < 30 && c3 && !c3.merging; t += .25) await T.advance(.25);
+    T.ok(c3 && c3.merging, '③ is merging');
+    T.dispatch(gen, '4'); const holder = LIVE.pending[LIVE.pending.length - 1].a; T.start(gen);
+    T.ok(!holder.merging, `the job went to ${holder.name}, not a merging clone`);
+    await T.advance(8); T.ok(agents.includes(holder), 'job holder still in the office');
+  };
+  T.checks['fix: a reset during a door trip removes the door'] = async T => {
+    const base = scene.children.length, R = Math.random; Math.random = () => .9;
+    try{
+      T.prompt('p2'); T.dispatch(gen, '1'); T.start(gen); T.dispatch(gen, '2'); const b = T.start(gen);
+      T.tool(b, gen, 'Edit', {file_path: '/proj/a.ts'}); await T.advance(15);
+      T.stop(b, gen); const c = byName('general②'); let door = null;
+      for(let t = 0; t < 15 && !door; t += .1){ await T.advance(.1); if(c.act && c.act.portal) door = c.act.portal.door.d; }
+      T.ok(door, 'clone took the Anywhere Door');
+      T.prompt('new'); await T.settle();
+      T.ok(!door.parent, 'door removed with the clone'); T.eq(scene.children.length, base, 'nothing left in the scene');
+    } finally { Math.random = R; }
+  };
+  T.checks['fix: the party plays once per task'] = async T => {
+    T.prompt('p3'); const jobs = [[gen], [gen], ['Explore'], ['Plan']].map(([t]) => { T.dispatch(t, 'x'); return [T.start(t), t]; });
+    await T.advance(3); jobs.forEach(([id, t]) => T.stop(id, t)); T.ev('Stop'); T.ok(PARTY, 'first party');
+    await T.advance(30); T.ok(!PARTY, 'ended');
+    T.ev('UserPromptSubmit', {prompt: '<task-notification>done</task-notification>'});
+    T.ev('PreToolUse', {tool_name: 'Read', input: {file_path: '/proj/z'}}); T.ev('Stop');
+    T.ok(!PARTY, 'no second party for the same task');
+  };
+  T.checks['fix: the waiting badge survives main arriving somewhere'] = async T => {
+    T.prompt('p4'); await T.advance(3); const m = byName('main');
+    T.ev('PreToolUse', {tool_name: 'Edit', input: {file_path: '/proj/a.ts'}});
+    T.ev('Notification', {notification_type: 'permission_prompt', message: 'Claude needs your permission to use Edit'});
+    await T.advance(15);
+    T.ok(WAITING, 'still waiting'); T.eq(m.state.short, 'รอคุณ', 'badge still says waiting');
+    T.ev('PostToolUse', {tool_name: 'Edit', input: {file_path: '/proj/a.ts'}});
+    T.eq(m.state.short, 'Edit', 'after approval the badge shows what main is doing now');
+  };
+  T.checks['fix: a subagent that outlived its prompt goes back to rest'] = async T => {
+    T.prompt('p7'); T.dispatch(gen, 'bg'); const a = T.start(gen);
+    T.prompt('next question');
+    T.tool(a, gen, 'Edit', {file_path: '/proj/a.ts'}); await T.advance(12);
+    T.stop(a, gen); T.ev('Stop'); await T.settle();
+    const g = byName('general'); T.ok(g.state.idle, `general rests after its SubagentStop (state ${g.state.short}, room ${g.room})`);
+  };
 })();

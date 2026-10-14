@@ -1050,7 +1050,9 @@ function begin(a, s){
     play(a,'Walk');
   } else if(s.type==='work'){
     a.g.rotation.y = s.st ? s.st.face : a.g.rotation.y;
-    setState(a, s.g, s.short, s.long); play(a, s.anim); if(s.fx) s.fx(a);
+    // while main waits for the user's approval the bell stays up: what he does next is shown once it is answered
+    showState(a, s.g, s.short, s.long); if(WAITING && a.name==='main') faceCamera(a);
+    play(a, s.anim); if(s.fx) s.fx(a);
   } else if(s.type==='wait'){ if(s.anim) play(a, s.anim, s.anim==='Yes'||s.anim==='No'||s.anim==='Pick'); }
   else if(s.type==='call'){ s.fn(a); a.act=null; }
 }
@@ -1074,7 +1076,7 @@ function startPortal(a, s){
   s.portal={phase:'out', t:0, from:a.g.position.clone(),
     aAt:a.g.position.clone().addScaledVector(dir,1.3), bAt:s.st.pos.clone().addScaledVector(toward,1.4)};
   s.portal.door=makeDoor(s.portal.aAt, a.g.position);
-  setState(a,'◇','ประตูวิเศษ',`ใช้ประตูไปไหนก็ได้ ไป ${D2.th||'ห้องนั่งเล่น'}`);
+  showState(a,'◇','ประตูวิเศษ',`ใช้ประตูไปไหนก็ได้ ไป ${D2.th||'ห้องนั่งเล่น'}`);
   log(`${nameHTML(a)} ใช้ประตูไปไหนก็ได้ → ${D2.name||'LIVING ROOM'}`);
 }
 const ease=k=>k<0?0:k>1?1:k*k*(3-2*k), seg=(t,a,b)=>ease((t-a)/(b-a));
@@ -1128,7 +1130,7 @@ function startFlight(a, s){
   const cruise=cruiseHeight(a.g.position, s.st.pos);
   s.flight={t:0, phase:'up', from:a.g.position.clone(), to:s.st.pos.clone(), copter:c, h:cruise, climb:.9*Math.sqrt(cruise/FLY_H)};
   const D2=D[s.st.room];
-  setState(a,'✈','คอปเตอร์',`บินด้วยคอปเตอร์ไม้ไผ่ ไป ${D2.th||'ห้องนั่งเล่น'}`);
+  showState(a,'✈','คอปเตอร์',`บินด้วยคอปเตอร์ไม้ไผ่ ไป ${D2.th||'ห้องนั่งเล่น'}`);
   log(`${nameHTML(a)} บินด้วยคอปเตอร์ไม้ไผ่ → ${D2.name||'LIVING ROOM'}`);
   play(a,'Idle');
 }
@@ -1310,7 +1312,7 @@ function handBack(st,b){
   play(m,'Work',true);
   log(`${nameHTML(b)} → ${nameHTML(m)} · ${bad?'<span class="k" style="color:var(--bad)">FAIL</span>':'<span class="k" style="color:var(--ok)">DONE</span>'} ${msg}`);
   wait(b,.9, bad?'No':'Yes');
-  call(b,()=>{ b.paper.visible=false; setState(b,'z','พัก','พักที่ห้องนั่งเล่น'); go(b,b.home); call(b,()=>play(b,'Sit')); });
+  call(b,()=>{ b.paper.visible=false; go(b,b.home); call(b,()=>{ setState(b,'z','พัก','พักที่ห้องนั่งเล่น'); play(b,'Sit'); }); });
   if(bad){
     feat.todo[3].state='fail'; feat.todo[2].state='todo'; feat.fixing=true; feat.stage=2; drawBoard(feat); renderSteps(feat);
     m.plan.push({type:'wait',dur:.8,anim:'No'}); call(m,dispatch); return;
@@ -1410,7 +1412,8 @@ function bodyFor(type){
   const clones=agents.filter(x=>x.base===base).sort((p,q)=>p.n-q.n);
   const idle=clones.find(c=>!c.jobs.size && !c.merging); if(idle) return idle;
   if(clones.length<MAX_CLONES) return splitFrom(base, [2,3].find(k=>!clones.some(c=>c.n===k)));
-  return clones[clones.length-1];
+  const staying=clones.filter(c=>!c.merging);   // a copy on its way back into the pocket takes nothing new
+  return staying.length ? staying[staying.length-1] : base;
 }
 const toolLabel = n => String(n||'').replace(/^mcp__[^_]+(?:_[^_]+)*?__/, '');   // mcp__server__tool → tool
 function toolText(name, input){
@@ -1455,7 +1458,7 @@ function liveRest(a, doneMsg, ok=true){
   call(a,()=>{ a.paper.visible=true; setState(a, ok?'✓':'✕', ok?'เสร็จ':'ไม่สำเร็จ', doneMsg||'ส่งงานคืน main', ok?'ok':'bad'); });
   wait(a,.9, ok?'Yes':'No');
   call(a,()=>{ a.paper.visible=false; if(a.clone){ mergeClone(a); return; }
-    setState(a,'z','พัก','พักที่ห้องนั่งเล่น'); go(a,a.home); call(a,()=>play(a,'Sit')); });
+    go(a,a.home); call(a,()=>{ setState(a,'z','พัก','พักที่ห้องนั่งเล่น'); play(a,'Sit'); }); });
 }
 // the step bar: main's phases and each subagent are steps; a step closes when the next phase starts
 function liveStep(key, dept, title, label, who){
@@ -1483,7 +1486,7 @@ function goLive(){
     a.plan=[]; if(!busyMove(a)) a.act=null;
     const atHome = a.room===a.home.room && a.g.position.distanceTo(a.home.pos)<.3;
     setState(a,'z', a.name==='main'?'ว่าง':'พัก', a.name==='main'?'รองานถัดไป':'พักที่ห้องนั่งเล่น');
-    if(!atHome){ go(a,a.home); call(a,()=>play(a, a.name==='main'?'Idle':'Sit')); } });
+    if(!atHome){ go(a,a.home); call(a,()=>{ setState(a,'z', a.name==='main'?'ว่าง':'พัก', a.name==='main'?'รองานถัดไป':'พักที่ห้องนั่งเล่น'); play(a, a.name==='main'?'Idle':'Sit'); }); } });
   feat=null; drawBoard(null); renderSteps(null); setLamp(null); filesReset('');
   log('<span class="k">LIVE</span> ต่อกับ Claude Code แล้ว · รอคำสั่งจาก user');
 }
@@ -1507,7 +1510,7 @@ function afterEvent(e){
   const input=e.input||{};
   if(name==='PreToolUse' && e.tool_name==='Bash' && GIT_TRAVEL.test(input.command||'')) gag('timemachine', 60, ()=>timeMachine(actor, input.command));
   if(name==='Stop' && !e.agent_id && feat){ const subs=feat.todo.filter(x=>x.key && x.key.startsWith('sub:'));
-    if(subs.length>=3) party(subs.map(x=>String(x.who||'').replace(/[②③]/g,''))); }
+    if(subs.length>=3 && !feat.partied){ feat.partied=true; party(subs.map(x=>String(x.who||'').replace(/[②③]/g,''))); } }
   if(name==='Notification' && isPermission(e)) startWait();
   if(name==='PreCompact') gag('compact', 30, ()=>compactMemory(e.trigger));
 }
@@ -1587,7 +1590,9 @@ function handleEvent(e){
   }
   if(name==='PostToolUse' && deptForTool(tool,input)==='qa'){ setLamp('pass'); return; }
   if(name==='SubagentStop' && e.agent_id){
-    const a=LIVE.bound[e.agent_id], key=LIVE.keyOf[e.agent_id]; if(a && key) finishSub(a, key);
+    const a=LIVE.bound[e.agent_id], key=LIVE.keyOf[e.agent_id];
+    if(a && key) finishSub(a, key);
+    else if(a && !a.jobs.size && a.liveDept) liveRest(a,'ส่งผลคืน main');   // a subagent that outlived its prompt
     delete LIVE.bound[e.agent_id]; delete LIVE.keyOf[e.agent_id];
     return;
   }
@@ -1881,7 +1886,10 @@ function mergeClone(c){
 function removeClone(c){
   const i=agents.indexOf(c); if(i<0) return;
   agents.splice(i,1); scene.remove(c.g); c.g.remove(c.badge); removeTech(c);
+  if(c.act && c.act.portal){ const door=c.act.portal.door;   // the door lives in the scene, not on the copy
+    scene.remove(door.d); door.d.traverse(o=>{ if(o.isMesh) o.material.dispose(); }); door.glow.geometry.dispose(); }
   for(const id in LIVE.bound) if(LIVE.bound[id]===c){ delete LIVE.bound[id]; delete LIVE.keyOf[id]; }
+  LIVE.pending=LIVE.pending.filter(p=>p.a!==c);
   delete LIVE.busy[c.name]; if(selected===c) selected=null;
   // the skeleton clone shares its geometry with the real character: dispose only what this copy owns
   c.skin.root.traverse(o=>{ if(o.isMesh) [].concat(o.material).forEach(m=>m.dispose()); });
@@ -1943,6 +1951,7 @@ let PARTY=null;
 const PARTY_SEATS = n => [...Array(n)].map((_,k)=>{ const ang=k/n*Math.PI*2, x=Math.sin(ang)*1.35, z=Math.cos(ang)*1.35;
   return {pos:new THREE.Vector3(LOUNGE.cx+x,0,LOUNGE.cz+z), face:Math.atan2(-x,-z), room:'lounge'}; });
 function party(names){
+  endParty();
   const m=byName('main'), crew=[m, ...[...new Set(names)].map(byName).filter(p=>p && p!==m)], seats=PARTY_SEATS(crew.length);
   const P=PARTY={crew, snacks:[], seated:0, t:0, fed:false};
   log(`🥞 ปาร์ตี้โดรายากิ · ${crew.map(nameHTML).join(' ')}`);
@@ -1966,7 +1975,7 @@ function endParty(){
   const P=PARTY; if(!P) return; PARTY=null; P.snacks.forEach(o=>scene.remove(o));
   P.crew.forEach(p=>{ p.plan=[]; if(!busyMove(p)) p.act=null;
     if(p.name==='main'){ setState(p,'z','ว่าง','รองานถัดไป'); go(p,S.hqDesk); call(p,()=>play(p,'Idle')); }
-    else { setState(p,'z','พัก','พักที่ห้องนั่งเล่น'); go(p,p.home); call(p,()=>play(p,'Sit')); } });
+    else { go(p,p.home); call(p,()=>{ setState(p,'z','พัก','พักที่ห้องนั่งเล่น'); play(p,'Sit'); }); } });
 }
 // a subagent in its own git worktree walks into the Mirror World (กระจกพลิกโลก) and works in there, flipped,
 // until all its jobs are done
@@ -2024,12 +2033,16 @@ function dropMirror(a){   // instantly, for resets
 }
 // waiting for the user to approve a tool: Doraemon turns to the camera with a ringing bell until the next event
 let WAITING=null;
+// main's badge stays on the bell until the user answers; whatever he starts meanwhile is kept and shown afterwards
+function showState(a, g, short, long, tone){
+  if(WAITING && a.name==='main') WAITING.state={g, short, long, tone, idle:g==='z'}; else setState(a, g, short, long, tone); }
+const faceCamera = a => { a.g.rotation.y=Math.atan2(camera.position.x-a.g.position.x, camera.position.z-a.g.position.z); };
 const WAIT_ENDS = /^(PreToolUse|PostToolUse|PostToolUseFailure|UserPromptSubmit|Stop)$/;
 const isPermission = e => e.notification_type ? e.notification_type==='permission_prompt' : /permission/i.test(e.message||'');
 function startWait(){
   if(WAITING) return; const m=byName('main');
   const W=WAITING={state:{...m.state}, title:document.title};
-  m.g.rotation.y=Math.atan2(camera.position.x-m.g.position.x, camera.position.z-m.g.position.z);
+  faceCamera(m);
   setState(m,'!','รอคุณ','รอคุณอนุมัติ','wait');
   W.bell=makeSprite((g,w,h)=>{ g.font='64px serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('🔔',w/2,h/2+4); }, 96, 96, .7);
   W.bell.position.set(.75,1.7,0); m.g.add(W.bell); label(W.bell, 1.8);
