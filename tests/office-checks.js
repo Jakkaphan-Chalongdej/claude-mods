@@ -14,7 +14,7 @@
   T.stop = (id, type) => T.ev('SubagentStop', {agent_id: id, agent_type: type});
   T.advance = async sec => { for(let i = 0; i < sec / .05; i++){ stepWorld(.05, .05); if(i % 10 === 0) await new Promise(r => setTimeout(r)); } };
   // run until every agent has stopped moving and every effect has finished (trips through the Anywhere Door included)
-  T.settle = async (max = 40) => { for(let t = 0; t < max; t += .5){ if(agents.every(a => !a.act && !a.plan.length) && !fxs.length) return; await T.advance(.5); } };
+  T.settle = async (max = 40) => { for(let t = 0; t < max; t += .5){ if(agents.every(a => !a.act && !a.plan.length && !a.merging) && !fxs.length) return; await T.advance(.5); } };
   T.reset = async () => { speed = 0; paused = false; goLive(); await T.settle(); };
   T.eq = (a, b, msg) => { if(a !== b) throw new Error(`${msg}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
   T.ok = (v, msg) => { if(!v) throw new Error(msg); };
@@ -33,22 +33,82 @@
     T.eq(agents.length, 6, 'six agents');
     T.eq(scene.children.length, base, 'nothing left in the scene');
   };
-  T.checks['jobs: a busy general takes a second job instead of borrowing Dekisugi'] = async T => {
-    T.prompt('สองงาน'); T.dispatch('general-purpose', 'งาน 1'); const a1 = T.start('general-purpose');
-    T.dispatch('general-purpose', 'งาน 2'); const a2 = T.start('general-purpose');
-    const g = byName('general');
-    T.eq(g.jobs.size, 2, 'general holds two jobs'); T.eq(!!LIVE.busy.Explore, false, 'Explore is not borrowed');
-    T.ok(g.badgeText.includes('×2'), 'badge shows ×2');
-    await T.advance(6); T.stop(a1, 'general-purpose'); T.eq(LIVE.busy.general, true, 'still busy after one job');
-    T.ok(!g.badgeText.includes('×'), 'counter gone with one job left');
-    T.stop(a2, 'general-purpose'); T.eq(LIVE.busy.general, false, 'free after both');
-    T.eq(feat.todo.filter(x => x.key && x.key.startsWith('sub:') && x.state === 'done').length, 2, 'both steps done');
-  };
   // Review Focus 5
   T.checks['jobs: a background launch result before SubagentStart drops the pairing'] = async T => {
     T.prompt('พื้นหลัง'); const u = T.dispatch('general-purpose', 'งานพื้นหลัง');
     T.ev('PostToolUse', {tool_name: 'Agent', tool_use_id: u});
     T.eq(byName('general').jobs.size, 0, 'the job ended'); T.eq(LIVE.pending.length, 0, 'nothing left to pair');
     T.start('general-purpose'); T.eq(Object.keys(LIVE.bound).length, 0, 'a late start binds to nobody');
+  };
+  const gen = 'general-purpose';
+  T.checks['clones: three generals get Nobita, ② and ③ at their own desks'] = async T => {
+    const base = scene.children.length;
+    T.prompt('สามงาน'); const ids = [1, 2, 3].map(i => { T.dispatch(gen, 'งาน ' + i); return T.start(gen); });
+    ids.forEach(id => T.tool(id, gen, 'Edit', {file_path: '/proj/x.ts'}));
+    T.eq(agents.length, 8, 'two clones joined'); T.ok(byName('general②') && byName('general③'), 'clones are named ② and ③');
+    T.eq(!!LIVE.busy.Explore, false, 'nobody borrowed');
+    T.ok($('team').textContent.includes('หุ่นก๊อปปี้'), 'clones listed in the team panel');
+    await T.advance(12);
+    const spots = ['general', 'general②', 'general③'].map(n => byName(n).liveSt);
+    T.eq(new Set(spots).size, 3, 'each body has its own desk'); T.ok(spots.every(s => s.room === 'eng'), 'all in the gadget lab');
+    ids.forEach(id => T.stop(id, gen)); T.ev('Stop'); await T.settle();
+    T.eq(agents.length, 6, 'clones merged back'); T.eq(scene.children.length, base, 'nothing left behind');
+  };
+  T.checks['clones: eight generals cap at three bodies, ③ shows ×6'] = async T => {
+    T.prompt('แปดงาน'); const ids = [...Array(8)].map((_, i) => { T.dispatch(gen, 'งาน ' + i); return T.start(gen); });
+    T.eq(agents.length, 8, 'still only two clones'); const c3 = byName('general③');
+    T.eq(c3.jobs.size, 6, '③ holds the overflow'); T.ok(c3.badgeText.includes('×6'), 'badge shows ×6');
+    T.stop(ids[7], gen); T.ok(c3.badgeText.includes('×5'), 'counter goes down');
+    ids.slice(0, 7).forEach(id => T.stop(id, gen)); await T.settle(); T.eq(agents.length, 6, 'all merged');
+  };
+  T.checks['clones: two explorers clone Dekisugi, the general stays himself'] = async T => {
+    T.prompt('ค้นสองทาง'); T.dispatch('Explore', 'ค้น A'); T.start('Explore'); T.dispatch('Explore', 'ค้น B'); T.start('Explore');
+    T.dispatch(gen, 'แก้'); T.start(gen);
+    T.ok(byName('Explore②'), 'Explore② exists'); T.eq(agents.length, 7, 'one clone only'); T.eq(LIVE.busy.general, true, 'Nobita took the general job');
+  };
+  T.checks['clones: a clone walking home takes the next job'] = async T => {
+    T.prompt('ต่องาน'); T.dispatch(gen, 'งาน 1'); T.start(gen); T.dispatch(gen, 'งาน 2'); const b = T.start(gen);
+    await T.advance(8); T.stop(b, gen); await T.advance(1);
+    T.dispatch(gen, 'งาน 3'); T.start(gen);
+    T.eq(agents.length, 7, 'reused ② instead of making a new clone'); await T.advance(10);
+    T.ok(byName('general②') && byName('general②').jobs.size === 1, '② is working again');
+  };
+  T.checks['clones: a new prompt removes clones at once'] = async T => {
+    T.prompt('งาน'); T.dispatch(gen, '1'); T.start(gen); T.dispatch(gen, '2'); T.start(gen);
+    T.prompt('งานใหม่'); T.eq(agents.length, 6, 'clones gone immediately');
+  };
+  // Review Focus 1
+  T.checks['clones: three reviewers in a two-desk room stand apart'] = async T => {
+    const t = 'code-reviewer';
+    T.prompt('ตรวจ'); [1, 2, 3].forEach(i => { T.dispatch(t, 'ตรวจ ' + i); T.start(t); });
+    await T.advance(14); const P = ['reviewer', 'reviewer②', 'reviewer③'].map(n => byName(n).g.position);
+    T.ok(P[0].distanceTo(P[1]) > .5 && P[0].distanceTo(P[2]) > .5 && P[1].distanceTo(P[2]) > .5, 'no two bodies overlap');
+  };
+  // Review Focus 2
+  T.checks['clones: events from an unseen subagent move the real character, never clone'] = async T => {
+    T.prompt('ผี'); T.dispatch(gen, 'งานจริง'); T.start(gen);
+    T.tool('ghost', gen, 'Edit', {file_path: '/proj/g.ts'}); T.tool('ghost2', gen, 'Read', {file_path: '/proj/h.ts'});
+    T.eq(agents.length, 6, 'no clone for unseen subagents');
+  };
+  // Review Focus 3
+  T.checks['clones: a selected clone that merges clears the selection'] = async T => {
+    T.prompt('เลือก'); T.dispatch(gen, '1'); T.start(gen); T.dispatch(gen, '2'); const b = T.start(gen);
+    selected = byName('general②'); renderTeam(); T.stop(b, gen); await T.settle();
+    T.eq(selected, null, 'selection cleared'); T.ok(!byName('general②'), 'clone gone');
+  };
+  // Review Focus 4
+  T.checks['clones: another session taking over removes clones'] = async T => {
+    T.prompt('งาน'); T.dispatch(gen, '1'); T.start(gen); T.dispatch(gen, '2'); T.start(gen); T.ev('Stop');
+    onEvent({ts: T.ts += .01, hook_event_name: 'PreToolUse', session_id: 'other', tool_name: 'Read', input: {file_path: '/x'}});
+    T.eq(agents.length, 6, 'clones gone when the other session takes over');
+  };
+  T.checks['clones: the red nose sits on the front of the face'] = async T => {
+    T.prompt('จมูก'); ['general-purpose', 'general-purpose', 'code-reviewer', 'code-reviewer'].forEach(t => { T.dispatch(t, 'งาน'); T.start(t); });
+    await T.advance(2);
+    for(const n of ['general②', 'reviewer②']){ const c = byName(n), head = c.nose.parent;
+      T.ok(head && head.isBone && /head/i.test(head.name), `${n} nose rides on the head bone`);
+      c.g.updateMatrixWorld(true); const nose = c.nose.getWorldPosition(new THREE.Vector3()), h = head.getWorldPosition(new THREE.Vector3());
+      T.ok(nose.distanceTo(h) < .5, `${n} nose is near the head (${nose.distanceTo(h).toFixed(2)} m)`);
+      T.ok(fwd(c).dot(nose.clone().sub(h)) > 0, `${n} nose is in front of the head`); }
   };
 })();

@@ -62,6 +62,7 @@ aside h2{font:11px "Silkscreen",monospace;letter-spacing:.06em;color:var(--ink-3
 .team li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;cursor:pointer;transition:background .15s var(--ease)}
 .team li:hover,.team li.sel{background:var(--paper-2)}
 .team li.drop{outline:2px dashed var(--focus)}
+.team li.clone{padding-left:26px}
 .av{width:28px;height:28px;border-radius:5px;display:grid;place-items:center;font:11px "Silkscreen",monospace;color:var(--paper)}
 .team .who{display:flex;gap:6px;align-items:baseline}
 .team .who b{font-weight:600}
@@ -871,17 +872,24 @@ function furnishTech(){
       laser.position.y=REDUCED?1.2:.9+((Math.sin(t*1.4)+1)/2)*1.2; }});
   }
   // every agent: a holo floor ring with a soft light column, and a floating screen while it works
-  agents.forEach(a=>{
-    const ringM=holo(toColor('oklch(0.8 0.1 220)'),0), colM=holo(toColor('oklch(0.85 0.08 220)'),0);
-    const ring=mesh(new THREE.RingGeometry(.5,.66,40), ringM, 0,.04,0); ring.rotation.x=-Math.PI/2;
-    const padM=holo(toColor('oklch(0.8 0.1 220)'),0), pad=mesh(new THREE.CircleGeometry(.5,40), padM, 0,.035,0); pad.rotation.x=-Math.PI/2;
-    const col=mesh(new THREE.CylinderGeometry(.5,.5,2.2,24,1,true), colM, 0,1.1,0);
-    const c=document.createElement('canvas'); c.width=256; c.height=150;
-    const tex=new THREE.CanvasTexture(c); tex.encoding=THREE.sRGBEncoding;
-    const scr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, opacity:0, depthWrite:false}));
-    scr.scale.set(1.5,.88,1); scr.renderOrder=3; scene.add(scr);
-    a.tech={ring, ringM, pad, padM, col, colM, scr, c, tex, lv:0, redraw:0};
-  });
+  agents.forEach(makeTech);
+}
+function makeTech(a){
+  const ringM=holo(toColor('oklch(0.8 0.1 220)'),0), colM=holo(toColor('oklch(0.85 0.08 220)'),0);
+  const ring=mesh(new THREE.RingGeometry(.5,.66,40), ringM, 0,.04,0); ring.rotation.x=-Math.PI/2;
+  const padM=holo(toColor('oklch(0.8 0.1 220)'),0), pad=mesh(new THREE.CircleGeometry(.5,40), padM, 0,.035,0); pad.rotation.x=-Math.PI/2;
+  const col=mesh(new THREE.CylinderGeometry(.5,.5,2.2,24,1,true), colM, 0,1.1,0);
+  const c=document.createElement('canvas'); c.width=256; c.height=150;
+  const tex=new THREE.CanvasTexture(c); tex.encoding=THREE.sRGBEncoding;
+  const scr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, opacity:0, depthWrite:false}));
+  scr.scale.set(1.5,.88,1); scr.renderOrder=3; scene.add(scr);
+  a.tech={ring, ringM, pad, padM, col, colM, scr, c, tex, lv:0, redraw:0};
+}
+function removeTech(a){
+  const T=a.tech; if(!T) return;
+  // sprites share one geometry: only dispose the meshes' own geometry
+  [T.ring,T.pad,T.col,T.scr].forEach(o=>{ scene.remove(o); if(!o.isSprite) o.geometry.dispose(); o.material.dispose(); });
+  T.tex.dispose(); a.tech=null;
 }
 function drawWorkScreen(a, t){
   const {c, tex}=a.tech, g=c.getContext('2d'), W=c.width, H=c.height, col=cssHex(D[a.room]?.col||'--focus');
@@ -1199,10 +1207,11 @@ function log(html){
 }
 let selected=null;
 function renderTeam(){
-  $('team').innerHTML = agents.map(a=>{
+  const order = agents.filter(a=>!a.clone).flatMap(a=>[a, ...agents.filter(c=>c.base===a).sort((p,q)=>p.n-q.n)]);
+  $('team').innerHTML = order.map(a=>{
     const st=a.state;
-    return `<li data-n="${a.name}" class="${selected===a?'sel':''}" title="${a.role}">
-      <div class="av" style="background:${cssHex(D[a.dept].col)}">${D[a.dept].glyph}</div>
+    return `<li data-n="${a.name}" class="${selected===a?'sel':''}${a.clone?' clone':''}" title="${a.role}">
+      <div class="av" style="background:${cssHex(D[a.dept].col)}">${a.clone?'🤖':D[a.dept].glyph}</div>
       <div><div class="who"><b>${a.name}</b><span>${a.role}${a.skins.custom?' · โมเดลของคุณ':''}</span></div>
       <div class="doing"><span class="g">${st.g==='z'?'–':st.g}</span><span class="t">${st.long}</span></div></div></li>`;
   }).join('');
@@ -1358,7 +1367,8 @@ const LIVE = {on:false, lastTs:0, session:null, lastAt:0, stopped:false, bound:{
 // an agent in the middle of a move that must finish first (a flight, the Anywhere Door, or a pinned moment)
 const busyMove = a => !!a.act && ((a.act.type==='go' && !!(a.act.flight||a.act.portal)) || !!a.act.pin);
 // forget every subagent job (a new prompt, or another session took over)
-function resetCrew(){ LIVE.bound={}; LIVE.keyOf={}; LIVE.pending=[]; LIVE.busy={}; agents.forEach(a=>a.jobs.clear()); }
+function resetCrew(){ LIVE.bound={}; LIVE.keyOf={}; LIVE.pending=[]; LIVE.busy={};
+  agents.forEach(a=>a.jobs.clear()); agents.filter(a=>a.clone).forEach(removeClone); }
 // ?feed=live/fake.jsonl reads a scripted session from tools/fake-events.py instead of the real hook feed
 const FEED = /^[\w-]+(\/[\w-]+)*\.jsonl$/.test(QS.get('feed')||'') ? QS.get('feed') : 'live/events.jsonl';
 // which room a tool call belongs in
@@ -1380,7 +1390,15 @@ const BASE_OF = type => { const t=(type||'').toLowerCase();
 // the body for events from a subagent the office never saw dispatched: always the real character
 const castFor = type => byName(BASE_OF(type));
 // the body that takes a newly dispatched job; a busy body takes it too and shows ×N
-function bodyFor(type){ return castFor(type); }
+// the real character if free, then an idle copy, then a new copy (up to MAX_CLONES), else the last copy takes it too (×N)
+function bodyFor(type){
+  const base=castFor(type);
+  if(!LIVE.busy[base.name]) return base;
+  const clones=agents.filter(x=>x.base===base).sort((p,q)=>p.n-q.n);
+  const idle=clones.find(c=>!c.jobs.size && !c.merging); if(idle) return idle;
+  if(clones.length<MAX_CLONES) return splitFrom(base, [2,3].find(k=>!clones.some(c=>c.n===k)));
+  return clones[clones.length-1];
+}
 const toolLabel = n => String(n||'').replace(/^mcp__[^_]+(?:_[^_]+)*?__/, '');   // mcp__server__tool → tool
 function toolText(name, input){
   name=toolLabel(name);
@@ -1393,7 +1411,15 @@ function toolText(name, input){
 }
 const LIVE_STATION = { res:['resShelfA','resShelfB','resDesk'], eng:['engA','engB','engC'], plan:['planBoard','planTable'],
                        qa:['qaBench','qaBench2','qaTv'], rev:['revDesk','revShelf'], hq:['hqHand','hqBoard'] };
-function liveStation(a, dept){ const L=LIVE_STATION[dept]; return S[L[(a.i + (a.liveHop=(a.liveHop||0)+1)) % L.length]]; }
+// a free spot in the room for this body; when every spot is taken, stand beside one of them
+function liveStation(a, dept){
+  const L=LIVE_STATION[dept].map(k=>S[k]), start=(a.i + (a.liveHop=(a.liveHop||0)+1)) % L.length;
+  const used=new Set(agents.filter(x=>x!==a && x.liveDept===dept && x.liveSt).map(x=>x.liveSt.base||x.liveSt));
+  for(let k=0;k<L.length;k++){ const st=L[(start+k)%L.length]; if(!used.has(st)) return a.liveSt=st; }
+  const st=L[start], side=new THREE.Vector3(Math.cos(st.face),0,-Math.sin(st.face));
+  const crowd=agents.filter(x=>x!==a && x.liveSt && x.liveSt.base===st).length;
+  return a.liveSt={...st, pos:st.pos.clone().addScaledVector(side,.9*(crowd+1)), base:st};
+}
 // put an agent to work in a room; if it is already working there just update what it is doing
 function liveDo(a, dept, g, short, long){
   const cur=a.act;
@@ -1408,12 +1434,13 @@ function liveDo(a, dept, g, short, long){
 }
 function liveRest(a, doneMsg, ok=true){
   const mid = busyMove(a);
-  a.plan=[]; if(!mid) a.act=null; a.liveDept=null;
+  a.plan=[]; if(!mid) a.act=null; a.liveDept=null; a.liveSt=null;
   if(a.name==='main'){ go(a,S.hqDesk); call(a,()=>{ setState(a,'z','ว่าง','รองานถัดไป'); play(a,'Idle'); }); return; }
   go(a,S.hqHand);
   call(a,()=>{ a.paper.visible=true; setState(a, ok?'✓':'✕', ok?'เสร็จ':'ไม่สำเร็จ', doneMsg||'ส่งงานคืน main', ok?'ok':'bad'); });
   wait(a,.9, ok?'Yes':'No');
-  call(a,()=>{ a.paper.visible=false; setState(a,'z','พัก','พักที่ห้องนั่งเล่น'); go(a,a.home); call(a,()=>play(a,'Sit')); });
+  call(a,()=>{ a.paper.visible=false; if(a.clone){ mergeClone(a); return; }
+    setState(a,'z','พัก','พักที่ห้องนั่งเล่น'); go(a,a.home); call(a,()=>play(a,'Sit')); });
 }
 // the step bar: main's phases and each subagent are steps; a step closes when the next phase starts
 function liveStep(key, dept, title, label, who){
@@ -1476,7 +1503,8 @@ function onEvent(e){
     LIVE.pending.push({type, a, key});
     const custom = !/^(general-purpose|Explore|Plan)$/.test(type);
     const stp=liveStep(key, a.dept, custom?type:D[a.dept].th, desc, a.name); if(stp) stp.custom=custom;
-    liveDo(m,'hq','◆','สั่งงาน',`สั่ง ${esc(a.name)}: ${esc(desc)}`); useGadget(m,'handoff');
+    liveDo(m,'hq','◆','สั่งงาน',`สั่ง ${esc(a.name)}: ${esc(desc)}`);
+    if(a.fresh){ a.fresh=false; gadget(m,'🤖','หุ่นก๊อปปี้','แยกร่างช่วยงาน'); } else useGadget(m,'handoff');
     log(`${nameHTML(m)} → ${nameHTML(a)} · ${esc(desc)}`);
     if(first){ setState(a,'▤','รับงาน',esc(desc)); liveDo(a, a.dept, '▤', 'รับงาน', esc(desc)); }
     else setState(a,'▤','รับงานเพิ่ม',esc(desc));
@@ -1581,7 +1609,7 @@ const GADGETS = {
   grep:   [['🪄','ลวดขุดตรงนี้ซิ','ชี้ว่าโค้ดฝังอยู่ตรงไหน','dowsing-wire'],['📖','สารานุกรมครอบจักรวาล','ค้นทั้งโปรเจกต์','encyclopedia']],
   read:   [['🍞','ขนมปังช่วยจำ','จำโค้ดที่อ่าน','memory-bread'],['🍮','วุ้นแปลภาษา','อ่านภาษาโปรแกรมออก','translation-konjac']],
   plan:   [['📺','ทีวีกาลเวลา','ดูอนาคตก่อนวางแผน','time-tv'],['📓','สมุดบันทึกเป็นจริง','เขียนแผนแล้วเป็นจริง','wish-diary']],
-  edit:   [['✏️','ดินสอคอมพิวเตอร์','เขียนโค้ดให้เอง','computer-pencil'],['🤖','หุ่นก๊อปปี้','ก๊อปโค้ดแบบเดิมมาใช้','copy-robot']],
+  edit:   [['✏️','ดินสอคอมพิวเตอร์','เขียนโค้ดให้เอง','computer-pencil']],
   fix:    [['🧣','ผ้าคลุมกาลเวลา','ย้อนโค้ดที่พังให้กลับมาดี','time-cloth'],['🔨','ค้อนเรียกความจำ','นึกออกว่าพังเพราะอะไร','memory-hammer']],
   test:   [['💨','ปืนใหญ่อัดอากาศ','ยิงเทสต์ใส่โค้ด','air-cannon'],['⏱️','นาฬิกาหยุดเวลา','หยุดเวลาดูทีละขั้น','time-stop-watch'],['⚾','สนามเบสบอลขนาดจิ๋ว','ลองเล่นจริงแบบย่อส่วน','mini-baseball']],
   review: [['🧢','หมวกพลังจิต','อ่านใจคนเขียนโค้ด','psychic-hat'],['⭕','ห่วงผ่านตลอด','ให้งานผ่านไปได้','pass-loop']],
@@ -1687,9 +1715,6 @@ const ACTIONS = {
   'computer-pencil': a => { const c=a.g.position.clone().addScaledVector(fwd(a),.9).setY(1.25);
     spawn('computer-pencil', c, .01).then(o=>{ if(!o) return; popIn(o,2.6); o.rotation.z=.6;
       tween(1.8, (k,t)=>{ if(!REDUCED) o.position.set(c.x+Math.sin(t*9)*.15, c.y+Math.abs(Math.sin(t*14))*.05, c.z+Math.cos(t*4.5)*.1); }, ()=>popOut(o,2.6)); }); },
-  // a copy of the coder works at the next desk
-  'copy-robot': a => { spawn('copy-robot', a.g.position.clone().addScaledVector(fwd(a),.5).setY(1), .01).then(o=>{ if(!o) return; popIn(o,2.4);
-      hold(.5, ()=>{ particles(o.position.clone(),'oklch(0.9 0.02 90)',12,1,2); popOut(o,2.4); copyOf(a); }); }); },
   // the cloth covers the broken screen, which comes back healthy
   'time-cloth': a => { const sc=nearest(D.eng.screens, a.g.position);
     spawn('time-cloth', (sc?sc.position.clone():a.g.position.clone()).setY(1.9), .01).then(o=>{ if(!o) return; popIn(o,2.6);
@@ -1738,14 +1763,91 @@ const ACTIONS = {
   'camping-balloon': a => spawn('camping-balloon', a.g.position.clone().addScaledVector(fwd(a),1).setY(0), .01).then(o=>{ if(!o) return; popIn(o,3.4);
     hold(.6, ()=>tween(3, k=>{ o.position.y=k*9; o.position.x+=.01; }, ()=>scene.remove(o))); }),
 };
-// copy robot: a translucent double of the agent works for a few seconds at a nearby spot
-function copyOf(a){
-  const root=THREE.SkeletonUtils.clone(a.skin.root), g=new THREE.Group(); g.add(root);
-  root.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; } });
-  g.position.copy(a.g.position).add(new THREE.Vector3(1.3,0,0)); g.rotation.y=a.g.rotation.y; scene.add(g);
-  const act = a.skin.alias && a.skin.actions[a.skin.alias.Work], mx = act ? new THREE.AnimationMixer(root) : null;
-  if(mx) mx.clipAction(act.getClip()).play();
-  let t=0; fxs.push(dt=>{ t+=dt; mx&&mx.update(dt); if(t>3.2){ particles(g.position.clone().setY(1),'oklch(0.9 0.02 90)',12,1,2); scene.remove(g); return false; } return true; });
+// ───────────── copy robot (หุ่นก๊อปปี้): a busy character splits into numbered copies ─────────────
+const MAX_CLONES = 2, CIRCLED = ['','','②','③'];
+const NOSE_Y = .8, NOSE_Z = .2, NOSE_UP = .45;   // where the red nose goes on a model without a head bone (fractions of body height)
+// the copy robot's red nose rides on the head bone so it follows every animation. The raycaster only sees the
+// bind pose, so the face is found there (the front-most point at head height) and moved into the bone's own space.
+function attachNose(root, nose, hgt){
+  const headOf = sm => sm.skeleton.bones.find(b=>/^head$/i.test(b.name)) || sm.skeleton.bones.find(b=>/head/i.test(b.name));
+  const toBone = sm => sm.skeleton.boneInverses[sm.skeleton.bones.indexOf(headOf(sm))].clone().multiply(sm.bindMatrix);
+  let sm=null; root.traverse(o=>{ if(!sm && o.isSkinnedMesh && headOf(o)) sm=o; });
+  if(sm){
+    root.updateMatrixWorld(true);
+    const head=new THREE.Vector3().applyMatrix4(toBone(sm).invert()).applyMatrix4(sm.matrixWorld);
+    const ray=new THREE.Raycaster(), cast=y=>{ ray.set(new THREE.Vector3(head.x, y, head.z+5), new THREE.Vector3(0,0,-1));
+      return ray.intersectObject(root,true).find(h=>h.object.isSkinnedMesh && headOf(h.object)); };
+    // the head runs from its bone up to the highest hit; the nose sits a little below the middle of it
+    let top=head.y; for(let k=1;k<=24;k++){ const y=head.y+hgt*.0125*k; if(cast(y)) top=y; }
+    const best=cast(head.y+(top-head.y)*NOSE_UP);
+    if(best){ const o=best.object, bone=headOf(o), p=best.point.clone(); p.z+=.02;
+      nose.position.copy(p.applyMatrix4(new THREE.Matrix4().copy(o.matrixWorld).invert()).applyMatrix4(toBone(o)));
+      bone.add(nose); nose.scale.setScalar(1/bone.getWorldScale(new THREE.Vector3()).x); return; }
+  }
+  nose.position.set(0, hgt*NOSE_Y, hgt*NOSE_Z); root.parent.add(nose);
+}
+// fade an object's materials; own=true when the materials already belong to this object alone
+function fadeObj(obj, from, to, dur, done, own){
+  const mats=[];
+  obj.traverse(o=>{ if(!o.isMesh) return;
+    if(!own) o.material = Array.isArray(o.material) ? o.material.map(m=>m.clone()) : o.material.clone();
+    [].concat(o.material).forEach(m=>{ m.transparent=true; m.opacity=from; mats.push(m); }); });
+  let t=0; fxs.push(dt=>{ t+=dt; const k=Math.min(1,t/dur); mats.forEach(m=>m.opacity=from+(to-from)*k);
+    if(k>=1){ if(to>=1) mats.forEach(m=>m.transparent=false); done&&done(); return false; } return true; });
+}
+function makeClone(base, n){
+  const root=THREE.SkeletonUtils.clone(base.skin.root), holder=new THREE.Group(), g=new THREE.Group();
+  root.traverse(o=>{ if(o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(m=>m.clone()) : o.material.clone(); });
+  holder.add(root); g.add(holder); scene.add(g);
+  const mixer = base.skin.mixer ? new THREE.AnimationMixer(root) : null, actions={};
+  if(mixer) for(const k in base.skin.actions) actions[k]=mixer.clipAction(base.skin.actions[k].getClip());
+  const sk={root, mixer, actions, alias:{...base.skin.alias}, holder};
+  const paper=base.paper.clone(); paper.material=base.paper.material.clone(); paper.visible=false; g.add(paper);
+  const hgt=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3()).y;
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10), new THREE.MeshLambertMaterial({color:toColor('oklch(0.6 0.2 28)')}));
+  attachNose(root, nose, hgt);
+  const a={name:base.name+CIRCLED[n], dept:base.dept, h:base.h, role:`${base.role.split(' · ')[0]} ${CIRCLED[n]} · หุ่นก๊อปปี้`,
+    clone:true, base, n, i:base.i+10*(n-1), g, paper, nose, skins:{base:sk}, skin:sk, plan:[], act:null, jobs:new Map(),
+    room:base.room, home:base.home, state:{g:'🤖', short:'แยกร่าง', long:'เพิ่งแยกร่างจากหุ่นก๊อปปี้', idle:false}};
+  const side=new THREE.Vector3(Math.cos(base.g.rotation.y),0,-Math.sin(base.g.rotation.y));
+  g.position.copy(base.g.position).setY(0).addScaledVector(side,1.1); g.rotation.y=base.g.rotation.y;
+  badge(a); play(a,'Idle'); agents.push(a); if(TECH.length) makeTech(a); renderTeam();
+  return a;
+}
+// the real one presses the doll's nose: a puff of smoke, and the copy stands there
+function splitFrom(base, n){
+  const c=makeClone(base, n); c.fresh=true;
+  c.act={type:'wait', dur:REDUCED?.1:.9, pin:true}; c.t=0;   // hold the copy still while it appears
+  log(`${nameHTML(base)} แยกร่าง → ${nameHTML(c)}`);
+  if(REDUCED){ fadeObj(c.skin.root,0,1,.4,null,true); return c; }
+  const at=c.g.position.clone(); c.g.scale.setScalar(.001); play(base,'Pick',true);
+  spawn('copy-robot', at.clone().setY(.5), .01).then(o=>{
+    if(!o){ c.g.scale.setScalar(1); return; } popIn(o,2.4);
+    hold(.5, ()=>{ particles(at.clone().setY(1),'oklch(0.95 0.01 90)',14,1.2,2); popOut(o,2.4);
+      tween(.35, k=>c.g.scale.setScalar(Math.max(.001,k))); play(base, base.act&&base.act.anim||'Idle'); }); });
+  return c;
+}
+// the copy shrinks back into the doll, which flies into Doraemon's pocket
+function mergeClone(c){
+  c.merging=true; setState(c,'🤖','รวมร่าง','กลับเข้ากระเป๋า'); log(`${nameHTML(c)} รวมร่างกลับเข้ากระเป๋า`);
+  const m=byName('main'), done=()=>removeClone(c);
+  if(REDUCED){ fadeObj(c.skin.root,1,0,.4,done,true); return; }
+  tween(.35, k=>c.g.scale.setScalar(Math.max(.001,1-.7*k)), ()=>{
+    const at=c.g.position.clone().setY(.5); c.g.visible=false;
+    spawn('copy-robot', at, 1.5).then(o=>{ if(!o){ done(); return; }
+      const pocket=m.g.position.clone().setY(.75).addScaledVector(fwd(m),.3), d=at.distanceTo(pocket);
+      arc(o, at, pocket, Math.min(1.6,.5+d/20), 1+d*.08, ()=>{ particles(pocket,'oklch(0.95 0.01 90)',8,.6,1.2); scene.remove(o); done(); }); }); });
+}
+function removeClone(c){
+  const i=agents.indexOf(c); if(i<0) return;
+  agents.splice(i,1); scene.remove(c.g); c.g.remove(c.badge); removeTech(c);
+  for(const id in LIVE.bound) if(LIVE.bound[id]===c){ delete LIVE.bound[id]; delete LIVE.keyOf[id]; }
+  delete LIVE.busy[c.name]; if(selected===c) selected=null;
+  // the skeleton clone shares its geometry with the real character: dispose only what this copy owns
+  c.skin.root.traverse(o=>{ if(o.isMesh) [].concat(o.material).forEach(m=>m.dispose()); });
+  c.badge.material.map.dispose(); c.badge.material.dispose(); c.paper.material.dispose();
+  c.nose.geometry.dispose(); c.nose.material.dispose();
+  renderTeam();
 }
 // pencil that writes by itself (Computer Pencil) hovering over the desk
 function autoPencil(a, dur=1.8){
@@ -1870,7 +1972,7 @@ const FURN_LIST = ['lampSquareTable','lampRoundTable','table','televisionVintage
     await document.fonts.ready;
     await loadFurniture(FURN_LIST);
     furnish(); await loadProps();
-    Object.values(GADGETS).flat().forEach(g=>g[3]&&gadgetModel(g[3]));   // warm the gadget cache
+    Object.values(GADGETS).flat().forEach(g=>g[3]&&gadgetModel(g[3])); gadgetModel('copy-robot');   // warm the gadget cache
     for(let i=0;i<TEAM.length;i++) await makeAgent(TEAM[i], i);
     furnishTech();
     $('loading').remove(); renderTeam(); drawBoard(null); await loadSkins();
