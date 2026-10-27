@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Office · Neo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans+Thai:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05060f; --paper:#0a1030; --paper2:#0d1540; --text:#d6e6ff; --soft:#8a98c8; --mute:#3f4b7d;
+  --edge:#2f6bff; --shadow:#000; --track:#151d48;
+  --cyan:#3fd0ff; --blue:#3f7bff; --pink:#ff4f9a; --purple:#a46bff; --lime:#39e58c; --green:#39e58c; --yellow:#ffd23f; --orange:#ff9f43; --red:#ff4d5e;
+  --dark:#05060f;
+  --sh:5px 5px 0 var(--shadow); --sh-s:3px 3px 0 var(--shadow);
+  --head:'Archivo Black','IBM Plex Sans Thai',sans-serif;
+  --ui:'Space Grotesk','IBM Plex Sans Thai',sans-serif;
+  --body:'IBM Plex Sans Thai','Space Grotesk',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 var(--body)}
+body{background-color:var(--bg);background-image:radial-gradient(rgba(63,123,255,.16) 1px,transparent 1.2px),radial-gradient(1100px 600px at 50% 30%,#0b1440 0%,transparent 65%);background-size:18px 18px,auto;min-height:100vh;overflow-x:hidden}
+.wrap{max-width:1500px;margin:0 auto;padding:18px 18px 28px}
+.card{--c:var(--edge);background:var(--paper);border:3px solid var(--c);border-radius:10px;box-shadow:var(--sh),0 0 22px color-mix(in srgb,var(--c) 22%,transparent)}
+
+/* ── header ── */
+.top{display:grid;grid-template-columns:270px 1fr auto;gap:22px;align-items:start}
+.brand{position:relative;height:150px;border:3px solid var(--edge);border-radius:14px;background:linear-gradient(160deg,#0d1a5a,#0a1030);box-shadow:var(--sh),0 0 24px rgba(63,123,255,.3);overflow:hidden}
+.brand .mascots{position:absolute;inset:0}
+.brand.lvup .mascots{animation:hop .5s ease 3}
+.meta .line1{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:600 12px var(--ui);color:var(--soft)}
+.meta .line1 b{color:var(--cyan)}
+.mode{font:700 11px var(--ui);padding:2px 10px;border:2px solid var(--mute);border-radius:20px;background:var(--paper);color:var(--soft);box-shadow:2px 2px 0 var(--shadow)}
+.mode.live{background:var(--lime);border-color:var(--lime);color:var(--dark)}
+.mode.live::before{content:"● ";animation:blink 1.4s steps(2) infinite}
+.mode.demo{background:var(--yellow);border-color:var(--yellow);color:var(--dark)}
+.headline{font:28px/1.05 var(--head);margin:8px 0 6px;letter-spacing:-.5px;text-transform:uppercase;color:#fff}
+.headline b{font-weight:400;background:var(--pink);color:var(--dark);border:3px solid var(--shadow);border-radius:8px;padding:0 8px;box-shadow:var(--sh-s);display:inline-block;transform:rotate(-2deg)}
+.sub{font-size:14px;max-width:680px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+.sub q{color:#fff;font-weight:600}
+.chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{border:2px solid var(--c,var(--edge));padding:1px 10px;border-radius:20px;font:700 11px var(--ui);background:color-mix(in srgb,var(--c,var(--edge)) 18%,var(--paper));color:var(--c,var(--text));box-shadow:2px 2px 0 var(--shadow)}
+.xp{display:flex;align-items:center;gap:8px 12px;margin-top:12px;flex-wrap:wrap}
+.xp>*{white-space:nowrap;flex:none}
+.xp .lv{font:18px var(--head);color:var(--yellow)}
+.xp .bar{width:220px;height:16px;border:3px solid var(--edge);border-radius:20px;background:var(--dark);overflow:hidden;box-shadow:2px 2px 0 var(--shadow)}
+.xp .bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,var(--yellow) 0 8px,var(--orange) 8px 16px);box-shadow:0 0 10px var(--yellow);transition:width .4s}
+.xp .t{font:600 12px var(--ui);color:var(--soft)}
+.xp .form{font:600 12px var(--ui);color:var(--soft)}
+.xp .form b{background:var(--cyan);border:2px solid var(--shadow);border-radius:4px;padding:0 6px;color:var(--dark)}
+.combo{font:15px var(--head);background:var(--pink);color:var(--dark);border:3px solid var(--shadow);border-radius:8px;padding:0 8px;box-shadow:var(--sh-s),0 0 14px rgba(255,79,154,.6);transform:rotate(3deg);opacity:0;transition:opacity .2s}
+.combo.on{opacity:1}
+.combo.pop{animation:pop .25s ease}
+
+.stats{display:grid;grid-template-columns:repeat(4,124px);gap:12px}
+.stat{position:relative;height:112px;padding:10px 12px;border:3px solid var(--c);border-radius:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,var(--paper)),var(--paper));box-shadow:var(--sh),0 0 18px color-mix(in srgb,var(--c) 35%,transparent);overflow:hidden;color:var(--c)}
+.stat h4{margin:0;font:700 11px var(--ui);letter-spacing:.6px;text-transform:uppercase}
+.stat .n{font:38px/1.05 var(--head);text-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
+.stat small{display:block;font:600 11px var(--ui);color:var(--soft)}
+.stat svg{position:absolute;left:10px;right:10px;bottom:8px;width:calc(100% - 20px);height:22px}
+.pips{display:flex;gap:4px;position:absolute;left:12px;bottom:10px}
+.pips i{width:14px;height:10px;border:2px solid var(--c);border-radius:3px;background:transparent}
+.pips i.on{background:var(--c);box-shadow:0 0 6px var(--c)}
+.stat.bump{animation:pop .3s ease}
+
+/* ── flow ── */
+.flow{display:flex;align-items:center;gap:8px;margin:20px 0 6px;flex-wrap:wrap}
+.flow .f{border:2px solid var(--mute);padding:3px 12px;border-radius:20px;font:700 12px var(--ui);background:var(--paper);color:var(--mute)}
+.flow .f.past{color:var(--cyan);border-color:var(--edge)}
+.flow .f.on{background:var(--lime);color:var(--dark);border-color:var(--lime);box-shadow:var(--sh-s),0 0 14px rgba(57,229,140,.5);transform:translate(-2px,-2px)}
+.flow .arr{font:16px var(--head);color:var(--mute)}
+
+/* ── board ── */
+.board{position:relative;display:grid;grid-template-columns:262px 1fr 290px 1fr 262px;gap:20px;padding-top:52px;margin-top:4px}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#wires path{fill:none;stroke:var(--edge);stroke-width:3;opacity:.4}
+#wires path.on{stroke:var(--cyan);opacity:1;stroke-dasharray:9 7;animation:flow .7s linear infinite;filter:drop-shadow(0 0 3px var(--cyan))}
+#wires rect.pk{stroke:var(--dark);stroke-width:2;filter:drop-shadow(0 0 4px #fff)}
+.bus{position:absolute;top:6px;left:50%;transform:translateX(-50%) rotate(-1deg);z-index:2;border:3px solid var(--edge);border-radius:30px;padding:5px 18px;background:var(--paper2);color:#fff;font:700 12px var(--ui);white-space:nowrap;box-shadow:var(--sh-s),0 0 16px rgba(63,123,255,.4)}
+.bus b{background:var(--yellow);color:var(--dark);padding:0 6px;border-radius:4px}
+.panel{position:relative;z-index:1;padding:14px;min-height:640px}
+.panel.main{--c:var(--lime)} .panel.disk{--c:var(--purple)}
+.panel .tag{font:700 11px var(--ui);color:var(--soft)}
+.panel .tag span{background:var(--c);color:var(--dark);padding:2px 8px;border-radius:4px;margin-right:6px}
+.bothead{display:flex;align-items:center;gap:8px;margin:10px 0 8px}
+.bothead h2{margin:0;font:20px/1 var(--head);text-transform:uppercase;letter-spacing:-.3px;color:var(--c,#fff);text-shadow:0 0 12px color-mix(in srgb,var(--c,#fff) 50%,transparent)}
+.pill{border:3px solid var(--shadow);border-radius:20px;text-align:center;padding:4px 10px;font:700 12px var(--ui);background:var(--c,var(--lime));color:var(--dark);box-shadow:var(--sh-s);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill.wait{background:var(--yellow);animation:blink 1s steps(2) infinite}
+.pill.fail{background:var(--red);color:#fff}
+.pill.idle{background:var(--paper2);color:var(--soft);border-color:var(--mute)}
+.desc{color:var(--soft);font-size:12px;margin:10px 0}
+.panel h3{display:flex;justify-content:space-between;margin:16px 0 6px;font:700 12px var(--ui);text-transform:uppercase;letter-spacing:.5px;color:var(--cyan);border-bottom:3px solid var(--edge);padding-bottom:4px}
+.panel h3 span{color:var(--soft)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:16px 1fr auto;gap:6px;padding:3px 6px;font-size:12px;white-space:nowrap;border-radius:4px}
+.list li>span{overflow:hidden;text-overflow:ellipsis}
+.list li em{font:700 10px var(--ui);font-style:normal;color:var(--soft)}
+.list li.hot{background:color-mix(in srgb,var(--cyan) 18%,var(--paper));border:2px solid var(--cyan);padding:1px 4px}
+.list li.empty{color:var(--mute);grid-template-columns:1fr}
+.list .g{text-align:center;font-weight:700;color:var(--cyan)}
+.list .d{color:var(--soft)}
+
+/* ── slots ── */
+.slots{position:relative;z-index:1;display:flex;flex-direction:column;gap:18px;padding-top:8px}
+.slots h5{margin:0 0 -6px;font:700 11px var(--ui);text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
+.slot{--c:var(--edge);display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:center;border:3px solid var(--c);border-radius:10px;padding:6px 10px;height:84px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 20%,var(--paper)),var(--paper));box-shadow:var(--sh),0 0 16px color-mix(in srgb,var(--c) 35%,transparent);transition:transform .15s,box-shadow .15s}
+.slot .txt{min-width:0}
+.slot b{display:block;font:700 13px var(--ui);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot b i{font-style:normal;font-family:var(--head);font-weight:400;color:var(--c)}
+.slot small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+.slot em{display:block;font:600 11px var(--mono);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c);background:rgba(0,0,0,.35);border-radius:4px;padding:0 4px;margin:1px 0}
+.slot.empty{background:transparent;box-shadow:none;border-style:dashed;border-color:var(--mute);grid-template-columns:1fr}
+.slot.empty b{color:var(--mute)}
+.slot.st-work{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--shadow),0 0 22px color-mix(in srgb,var(--c) 50%,transparent)}
+.slot.done{opacity:.75;box-shadow:var(--sh-s)}
+.slot.done em{color:var(--lime)}
+.slot.fail em,.slot.hurt em{background:var(--red);color:#fff}
+.slot.hurt{animation:shake .4s}
+.slot.fresh{animation:pop .35s ease}
+
+/* ── robots ── */
+.blob{display:block;overflow:visible}
+.blob .eo,.blob .ec,.blob .ex{display:none}
+.st-work .blob .eo,.st-wait .blob .eo,.st-queued .blob .eo,.blob.static .eo{display:inline}
+.st-idle .blob .ec,.st-done .blob .ec{display:inline}
+.hurt .blob .ex{display:inline}
+.hurt .blob .eo,.hurt .blob .ec{display:none}
+.st-work .blob .body{animation:bounce .55s ease-in-out infinite alternate;transform-origin:50% 100%}
+.st-wait .blob .body{animation:bounce 1.2s ease-in-out infinite alternate;transform-origin:50% 100%}
+.blob .zz{display:none;font:10px var(--head);fill:#fff;animation:zz 2s ease-in-out infinite}
+.st-idle .blob .zz,.st-done .blob .zz{display:inline}
+.blob .bang{display:none;font:18px var(--head);fill:var(--yellow)}
+.st-wait .blob .bang{display:inline}
+.st-work .blob .tip{animation:blink .7s steps(2) infinite}
+.st-work .blob .prop,.blob.static .prop{transform-box:fill-box;transform-origin:center;animation:prop .35s linear infinite}
+.blob .flame{display:none}
+.st-work .blob .flame,.blob.static .flame{display:inline;transform-box:fill-box;transform-origin:top;animation:flick .16s steps(2) infinite}
+.blob .halo{transform-box:fill-box;transform-origin:center;animation:spin 9s linear infinite}
+.blob .spark{animation:twinkle 1.6s ease-in-out infinite}
+.evolving .blob{animation:evolve 1.4s ease}
+
+/* ── arena ── */
+.arena{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding-top:6px}
+.ring{position:relative;width:270px;height:270px;margin-top:54px}
+.ring svg{width:100%;height:100%;overflow:visible}
+.ring .spin{transform-origin:50% 50%;animation:spin 18s linear infinite;animation-play-state:paused}
+.ring.working .spin{animation-play-state:running}
+.ring .core{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.ring .core small{font:700 10px var(--ui);text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
+.ring .core .n{font:48px/1 var(--head);margin:2px 0;color:var(--pink);text-shadow:0 0 16px rgba(255,79,154,.7)}
+.ring .core .n.clear{color:var(--dark);background:var(--lime);border:3px solid var(--shadow);border-radius:8px;padding:2px 8px;transform:rotate(-3deg);text-shadow:none;box-shadow:var(--sh-s)}
+.ring .core span{font:600 11px var(--ui);color:var(--soft);max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.legend span{font:700 10px var(--ui);border:2px solid var(--c);border-radius:20px;padding:0 7px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--paper))}
+.vault{--c:var(--pink);margin-top:20px;align-self:stretch;padding:10px 12px;background:linear-gradient(180deg,#2a0618,var(--paper))}
+.vault h6{margin:0 0 6px;font:700 12px var(--ui);color:#fff}
+.vault ul{list-style:none;margin:0;padding:0}
+.vault li{display:flex;justify-content:space-between;gap:8px;font:600 11px var(--mono);background:color-mix(in srgb,var(--pink) 14%,var(--paper));border:2px solid var(--pink);border-radius:5px;padding:1px 6px;margin-top:4px}
+.vault li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vault li em{font-style:normal;color:var(--pink)}
+.vault li.empty{background:transparent;border-style:dashed;border-color:var(--mute);color:var(--mute);font-family:var(--body)}
+
+/* ── quests ── */
+.quests{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:24px}
+.quest{overflow:hidden;min-height:122px}
+.quest header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;background:color-mix(in srgb,var(--c) 22%,var(--paper));border-bottom:3px solid var(--c)}
+.quest header b{font:700 13px var(--ui);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quest header b i{font-style:normal;font-family:var(--head);font-weight:400;color:var(--c)}
+.quest .in{padding:8px 12px}
+.badge{font:700 10px var(--ui);border:2px solid var(--shadow);border-radius:20px;padding:0 8px;background:var(--mute);color:#fff;white-space:nowrap}
+.badge.run{background:var(--cyan);color:var(--dark)} .badge.clear{background:var(--lime);color:var(--dark)} .badge.fail{background:var(--red)}
+.quest p{margin:0 0 6px;font-size:13px;font-weight:600}
+.quest .hl{font:600 11px var(--mono);color:var(--c);background:rgba(0,0,0,.35);border:2px solid var(--c);border-radius:5px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quest small{display:block;color:var(--soft);margin-top:6px;font:600 11px var(--ui)}
+.quest.ghost{background:transparent;box-shadow:none;border-style:dashed;border-color:var(--mute);color:var(--mute)}
+.quest.ghost header{background:transparent;border-bottom:3px dashed var(--mute)}
+.quest.ghost header b{color:var(--mute)}
+
+/* ── log ── */
+.log{margin-top:24px;padding:12px 14px}
+.log header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.log header b{font:18px var(--head);text-transform:uppercase;color:#fff}
+.log header span{font:700 11px var(--ui);color:var(--cyan)}
+.log ol{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:70px 112px 1fr;gap:12px;padding:4px 6px;font-size:12.5px;align-items:center;border-radius:5px}
+.log li:last-child{background:color-mix(in srgb,var(--lime) 16%,var(--paper));border:2px solid var(--lime);padding:2px 4px}
+.log li time{font:600 11px var(--mono);color:var(--mute)}
+.log li .t{font:700 10px var(--ui);text-align:center;border:2px solid var(--c);border-radius:20px;padding:1px 0;color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--paper))}
+.log li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log li:nth-last-child(n+12){opacity:.5}
+
+/* ── fx ── */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+.float{position:fixed;transform:translate(-50%,0);font:700 12px var(--ui);background:var(--c);color:var(--dark);border:2px solid var(--shadow);border-radius:6px;padding:0 6px;box-shadow:2px 2px 0 var(--shadow),0 0 10px var(--c);animation:rise 1.1s ease-out forwards;white-space:nowrap}
+.gem{position:fixed;width:14px;height:14px;background:var(--pink);border:2px solid var(--shadow);box-shadow:0 0 10px var(--pink);transform:rotate(45deg);transition:left .7s cubic-bezier(.5,-.3,.6,1),top .7s cubic-bezier(.3,.6,.4,1.3),opacity .2s .7s}
+.burst{position:fixed;width:12px;height:12px;border:4px solid var(--yellow);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 14px var(--yellow);animation:burst 1s ease-out forwards}
+.banner{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;animation:banner 2.2s ease forwards;background:var(--c);color:var(--dark);border:4px solid var(--shadow);border-radius:16px;padding:16px 34px;box-shadow:10px 10px 0 var(--shadow),0 0 40px var(--c)}
+.banner b{display:block;font:54px/1 var(--head);text-transform:uppercase;letter-spacing:-1px}
+.banner small{display:block;margin-top:8px;font:700 14px var(--ui)}
+
+@keyframes bounce{from{transform:translateY(0) scale(1.04,.96)}to{transform:translateY(-5px) scale(.97,1.03)}}
+@keyframes zz{0%,100%{transform:translate(0,0);opacity:.3}50%{transform:translate(3px,-4px);opacity:1}}
+@keyframes hop{0%,100%{transform:none}50%{transform:translateY(-10px)}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px) rotate(-1deg)}40%{transform:translateX(6px) rotate(1deg)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@keyframes prop{50%{transform:scaleX(.15)}}
+@keyframes flick{50%{transform:scaleY(.6)}}
+@keyframes twinkle{50%{opacity:.15}}
+@keyframes evolve{0%{filter:none;transform:scale(1)}35%{filter:brightness(2.5) drop-shadow(0 0 8px #fff);transform:scale(1.18) rotate(-6deg)}55%{filter:brightness(3) drop-shadow(0 0 14px #ffd23f);transform:scale(.88) rotate(6deg)}100%{filter:none;transform:scale(1)}}
+@keyframes burst{to{width:170px;height:170px;opacity:0;border-width:2px}}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,6px) rotate(-4deg)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-40px) rotate(4deg)}}
+@keyframes banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-12deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(-3deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}82%{opacity:1;transform:translate(-50%,-50%) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-62%) rotate(-3deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before{animation:none!important;transition:none!important}
+  .float,.banner{opacity:1}
+}
+@media (max-width:1180px){
+  .top{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .board{grid-template-columns:1fr 1fr;padding-top:0}
+  .board>.panel.main{order:1} .board>.panel.disk{order:2}
+  .board>.arena{order:3;grid-column:1/-1} .board>.slots{order:4}
+  #wires,.bus{display:none}
+  .panel{min-height:0}
+  .ring{margin-top:0}
+  .quests{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:12px 16px}
+  .board{grid-template-columns:1fr}
+  .xp .bar{width:140px}
+  .log li{grid-template-columns:56px 90px 1fr;gap:6px}
+  .banner b{font-size:36px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand" id="brand"><div class="mascots" id="mascots"></div></div>
+    <div class="meta">
+      <div class="line1"><span class="mode" id="mode">…</span><span>agent office</span>·<span>session <b id="sid">—</b></span>·<span id="cwd">—</span>·<span id="clock"></span></div>
+      <div class="headline">Main + <b id="nb">0</b> bots + 1 shared disk</div>
+      <div class="sub" id="prompt">รอคำสั่งจาก user</div>
+      <div class="chips" id="chips"></div>
+      <div class="xp"><span class="lv">LV <b id="lv">1</b></span><div class="bar"><i id="xpfill"></i></div><span class="t" id="xpt">0 / 100 XP</span><span class="form" id="form"></span><span class="combo" id="combo"></span></div>
+    </div>
+    <div class="stats">
+      <div class="stat" id="stCalls" style="--c:var(--lime)"><h4>Tool calls</h4><div class="n" id="nCalls">0</div><svg id="spark" viewBox="0 0 100 22" preserveAspectRatio="none"></svg></div>
+      <div class="stat" id="stFiles" style="--c:var(--cyan)"><h4>Files touched</h4><div class="n" id="nFiles">0</div><small id="rw">0 read · 0 write</small></div>
+      <div class="stat" id="stPass" style="--c:var(--purple)"><h4>Pass rate</h4><div class="n" id="nPass">—</div><small id="pf">no tests yet</small><div class="pips" id="passPips"></div></div>
+      <div class="stat" id="stLoot" style="--c:var(--pink)"><h4>Loot</h4><div class="n" id="nLoot">0</div><small>files written</small><div class="pips" id="lootPips"></div></div>
+    </div>
+  </header>
+
+  <nav class="flow" id="flow"></nav>
+
+  <main class="board" id="board">
+    <svg id="wires"></svg>
+    <div class="bus" id="bus">SHARED DISK · <b id="busCwd">—</b> · <span id="busN">0</span> bots running in parallel</div>
+
+    <section class="panel card main" id="mainPanel">
+      <div class="tag"><span>BOT #0</span>lead · reads your prompt</div>
+      <div class="bothead st-idle" id="mainHead"><div id="mainAva"></div><h2>Main</h2></div>
+      <div class="pill idle" id="mainPill">รอคำสั่ง</div>
+      <p class="desc">อ่านคำสั่งของคุณ แบ่งงานให้บอท แล้วรวมผลตอบกลับ</p>
+      <h3>Actions <span id="mainN">0</span></h3>
+      <ul class="list" id="mainList"></ul>
+      <h3>Dispatched <span id="dispN">0</span></h3>
+      <ul class="list" id="dispList"></ul>
+    </section>
+
+    <section class="slots" id="slotsL"><h5>Bots · left wing</h5></section>
+
+    <section class="arena">
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 270 270" id="ringSvg"></svg>
+        <div class="core"><small id="ringLbl">MAIN · STAGE 0</small><div class="n" id="ringN">0</div><span id="ringSub">idle</span></div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="vault card"><h6>▣ LOOT · files written this stage (<span id="vaultN">0</span>)</h6><ul id="vault"></ul></div>
+    </section>
+
+    <section class="slots" id="slotsR"><h5>Bots · right wing</h5></section>
+
+    <section class="panel card disk" id="diskPanel">
+      <div class="tag"><span>DISK</span>shared by every bot</div>
+      <div class="bothead"><h2>Shared disk</h2></div>
+      <div class="pill" id="diskPill" style="--c:var(--purple)">0 files</div>
+      <p class="desc">ทุกไฟล์ที่ main และบอทอ่านหรือเขียนในรอบนี้ ล่าสุดอยู่บน</p>
+      <h3>Files <span id="diskN">0</span></h3>
+      <ul class="list" id="diskList"></ul>
+    </section>
+  </main>
+
+  <section class="quests" id="quests"></section>
+
+  <section class="log card">
+    <header><b>Log</b><span>user → main → bots → disk</span></header>
+    <ol id="log"></ol>
+  </section>
+</div>
+<div id="fx"></div>
+
+<script>
+'use strict';
+// Neo office: the office feed (live/events.jsonl, written by the office mod / tools/office-hook.py) drawn as a
+// game dashboard. main and every subagent it dispatches are robots; their tool calls fill the ring, run along
+// the wires and earn XP. ?feed=live/fake.jsonl reads tools/fake-events.py, ?demo plays a built-in session,
+// ?tier=1…5 shows a robot form.
+const QS = new URLSearchParams(location.search);
+const REDUCED = QS.has('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FEED = /^[\w-]+(\/[\w-]+)*\.jsonl$/.test(QS.get('feed')||'') ? QS.get('feed') : 'live/events.jsonl';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k, d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
+                set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+const XP_KEY = 'office-neo.xp';
+// subagent reports and task notifications also arrive as prompts; they are not the user asking for something new
+const AGENT_MSG = /^\s*<(agent-message|task-notification|system-reminder|local-command|command-)/;
+const RING_N = 48, SLOT_FILL = [0,3,1,4,2,5];
+
+// ───────────── what a tool call is ─────────────
+function kindOf(name, input){
+  const n=name||'', cmd=(input&&input.command)||'';
+  if(n==='Agent'||n==='Task') return 'agent';
+  if(/^(Read|Grep|Glob|LS|WebFetch|WebSearch|NotebookRead)$/.test(n) || /^mcp__.*(search|read|fetch|get|list|query)/i.test(n)) return 'read';
+  if(/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(n)) return 'edit';
+  if(/^(TodoWrite|TaskCreate|TaskUpdate|ExitPlanMode|EnterPlanMode)$/.test(n)) return 'plan';
+  if(n==='Bash' && /\b(test|jest|vitest|pytest|mocha|e2e|playwright|cypress|tsc|lint|eslint|check)\b/i.test(cmd)) return 'test';
+  if(n==='Bash' && /\bgit\b/.test(cmd)) return 'git';
+  return 'other';
+}
+const KIND = {
+  read: {g:'⌕', c:'#3fd0ff', xp:2, label:'read'},  edit:{g:'✎', c:'#ff4f9a', xp:6, label:'edit'},
+  plan: {g:'▦', c:'#ffd23f', xp:3, label:'plan'},  test:{g:'▶', c:'#39e58c', xp:4, label:'test'},
+  git:  {g:'⎇', c:'#a46bff', xp:2, label:'git'},   agent:{g:'◆', c:'#3f7bff', xp:5, label:'dispatch'},
+  other:{g:'›', c:'#7e8cc0', xp:1, label:'other'}, fail:{g:'✕', c:'#ff4d5e', xp:0, label:'fail'},
+};
+const INK='#111', LOOK={MAIN:'#39e58c', SCOUT:'#3fd0ff', BUILDER:'#ff4f9a', TESTER:'#ffd23f', AUDITOR:'#a46bff', PLANNER:'#ff9f43'};
+function roleOf(type){
+  const t=(type||'').toLowerCase();
+  const role = /explore|search|research|scout/.test(t) ? 'SCOUT' : /plan|architect/.test(t) ? 'PLANNER'
+    : /test|qa|verif/.test(t) ? 'TESTER' : /review|security|audit/.test(t) ? 'AUDITOR' : 'BUILDER';
+  return {role, c:LOOK[role]};
+}
+const toolLabel = n => String(n||'').replace(/^mcp__[^_]+(?:_[^_]+)*?__/, '');
+function rel(p){ p=String(p||''); const c=S.cwd; return c && p.startsWith(c+'/') ? p.slice(c.length+1) : p.split('/').slice(-3).join('/'); }
+function target(input){
+  const i=input||{}, f=i.file_path||i.notebook_path||i.path;
+  if(f) return rel(f);
+  if(i.pattern) return `"${i.pattern}"`;
+  if(i.command) return i.command.split('\n')[0].slice(0,80);
+  return i.query || i.url || i.description || '';
+}
+const hms = ts => new Date(ts*1000).toLocaleTimeString('en-GB',{hour12:false});
+
+// ───────────── robots: one silhouette per role, a new form every few levels ─────────────
+function gear(role){
+  const k=`stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`;
+  switch(role){
+    case 'MAIN':    return `<path d="M17 11l2-10 6 6 5-8 5 8 6-6 2 10z" fill="#ffd23f" ${k}/><circle cx="30" cy="5" r="1.8" fill="#ff4f9a"/>`;
+    case 'SCOUT':   return `<path d="M30 10V-1" stroke="${INK}" stroke-width="3"/><circle class="tip" cx="30" cy="-3" r="4" fill="#ff4f9a" ${k}/>`;
+    case 'BUILDER': return `<path d="M11 14a19 14 0 0 1 38 0z" fill="#ffd23f" ${k}/><rect x="27" y="1" width="6" height="12" rx="2" fill="#ffb300" ${k}/><rect x="5" y="12" width="50" height="5" rx="2.5" fill="#ffd23f" ${k}/>`;
+    case 'TESTER':  return `<rect x="21" y="7" width="18" height="4" rx="1" fill="#d8cdb6" ${k}/><path class="tip" d="M24 7a6 6 0 0 1 12 0z" fill="#3fd16a" ${k}/>
+                           <path d="M54 40l-2-8h-3l-2 8a3 3 0 0 0 3 4h1a3 3 0 0 0 3-4z" fill="#3fd16a" ${k}/>`;
+    case 'AUDITOR': return `<circle cx="37.5" cy="25.5" r="7.5" fill="#ffd23f" fill-opacity=".2" stroke="#ffd23f" stroke-width="3"/><path d="M44 30q5 6 2 13" stroke="${INK}" stroke-width="1.5" fill="none"/>
+                           <path d="M23 44l7 3-7 3zM37 44l-7 3 7 3z" fill="#ff4f9a" ${k}/>`;
+    case 'PLANNER': return `<path d="M16 12a14 9 0 0 1 28 0z" fill="#3fd0ff" ${k}/><path d="M30 4V0" stroke="${INK}" stroke-width="2.5"/><ellipse class="prop" cx="30" cy="-1" rx="11" ry="2.4" fill="#ff4f9a" ${k}/>`;
+  }
+  return '';
+}
+// the team's level picks every robot's form; each form keeps the last one's parts and adds its own
+const FORMS=[null, {lv:1, name:'Mk·I', title:'ROOKIE'}, {lv:3, name:'Mk·II', title:'PLATED'}, {lv:6, name:'Mk·III', title:'JET'},
+             {lv:10, name:'Mk·IV', title:'WINGED'}, {lv:15, name:'Mk·V', title:'PRIME'}];
+const tierOf = lv => FORMS.reduce((t,f,i)=>f && lv>=f.lv ? i : t, 1);
+let TIER=1;
+const star = (x,y,r) => `<path d="M${x} ${y-r}L${x+r*.3} ${y-r*.3}L${x+r} ${y}L${x+r*.3} ${y+r*.3}L${x} ${y+r}L${x-r*.3} ${y+r*.3}L${x-r} ${y}L${x-r*.3} ${y-r*.3}z"/>`;
+function blob(role, size=40, cls='', tier=TIER){
+  const c=LOOK[role]||LOOK.BUILDER, gold='#ffd23f', metal='#e8e2d4', eye='#fffdf7';
+  const rim=INK, rw=tier>=5?3.5:3, part=(x,y,w,h,r,f=c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${rim}" stroke-width="${rw}"/>`;
+  return `<svg class="blob t${tier} ${cls}" width="${size}" height="${(size*70/72).toFixed(1)}" viewBox="-6 -10 72 70" aria-hidden="true">
+    ${tier>=5?`<g class="aura"><circle cx="30" cy="26" r="33" fill="${gold}" stroke="${INK}" stroke-width="2.5"/><circle class="halo" cx="30" cy="26" r="29" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="4 6"/></g>`:''}
+    <ellipse cx="34" cy="${tier>=3?58:52}" rx="19" ry="3" fill="${INK}" opacity=".85"/>
+    <g class="body">
+      ${tier>=3?`<g class="flame"><path d="M16 50Q20.5 61 25 50z" fill="#ff8a3d" stroke="${INK}" stroke-width="2"/><path d="M35 50Q39.5 61 44 50z" fill="#ff8a3d" stroke="${INK}" stroke-width="2"/></g>`:''}
+      ${tier>=4?`<path d="M10 17L-5 4L-1 20L4 27z" fill="${metal}" stroke="${rim}" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 17L65 4L61 20L56 27z" fill="${metal}" stroke="${rim}" stroke-width="2.5" stroke-linejoin="round"/>`:''}
+      ${part(15,42,11,8,2.5)}${part(34,42,11,8,2.5)}
+      ${part(1,23,8,13,3.5)}${part(51,23,8,13,3.5)}
+      ${tier>=2?part(-1,20,11,7,3.5,metal)+part(50,20,11,7,3.5,metal):''}
+      ${part(7,9,46,36,11)}
+      <rect x="11" y="12" width="14" height="4" rx="2" fill="#fff" opacity=".6"/>
+      ${tier>=2?`<rect x="17" y="39" width="26" height="5" rx="2" fill="${metal}" stroke="${rim}" stroke-width="2"/><path d="M23 40v3M28 40v3M33 40v3M38 40v3" stroke="${INK}" stroke-width="1.5"/>`:''}
+      <rect x="12" y="15" width="36" height="23" rx="7" fill="${INK}"/>
+      ${tier>=4?`<g><circle cx="7" cy="17" r="4" fill="${metal}" stroke="${rim}" stroke-width="2.5"/><circle class="tip" cx="7" cy="17" r="1.8" fill="${c}"/>
+        <circle cx="53" cy="17" r="4" fill="${metal}" stroke="${rim}" stroke-width="2.5"/><circle class="tip" cx="53" cy="17" r="1.8" fill="${c}"/></g>`:''}
+      <g class="eo" fill="${tier>=5?gold:eye}"><rect x="18" y="20" width="7" height="10" rx="2.5"/><rect x="35" y="20" width="7" height="10" rx="2.5"/><rect x="27" y="32" width="6" height="2" rx="1"/></g>
+      <g class="ec" stroke="${eye}" stroke-width="3" stroke-linecap="round" fill="none"><path d="M18 27h7M35 27h7"/></g>
+      <g class="ex" stroke="#ff4d4d" stroke-width="3" stroke-linecap="round"><path d="M18 21l7 8M25 21l-7 8M35 21l7 8M42 21l-7 8"/></g>
+      ${gear(role)}
+    </g>
+    ${tier>=5?`<g class="spark" fill="#fff" stroke="${INK}" stroke-width="1.2">${star(-2,0,4.5)}${star(62,36,4)}${star(-3,40,3)}</g>`:''}
+    <text class="zz" x="54" y="0">z</text><text class="bang" x="54" y="2">!</text>
+  </svg>`;
+}
+// ?tier=1…5 shows that form whatever the level
+function tierNow(){ const f=Number(QS.get('tier')); return f>=1 && f<=5 ? Math.floor(f) : tierOf(levelOf(XP).lv); }
+function paintAvatars(){
+  TIER=tierNow();
+  // main up front, the four roles around it
+  const m=[['SCOUT',66,0,0],['BUILDER',70,190,-2],['MAIN',124,68,12],['TESTER',76,-6,72],['AUDITOR',76,188,72]];
+  $('mascots').innerHTML = m.map(([r,s,x,y])=>`<div style="position:absolute;left:${x}px;top:${y}px">${blob(r,s,'static')}</div>`).join('');
+  $('mainAva').innerHTML = blob('MAIN', 42);
+  for(let k=0;k<6;k++) slotCache['a'+k]=null;   // the bots in their slots redraw in the new form
+  dirty();
+}
+$('legend').innerHTML = ['read','edit','test','plan','git','agent','fail'].map(k=>`<span style="--c:${KIND[k].c}">${KIND[k].g} ${KIND[k].label}</span>`).join('');
+
+// ───────────── state ─────────────
+const S = {
+  mode:'boot', session:null, cwd:'', prompt:'', lastAt:0, stopped:true, stage:0, phase:'idle', t0:0,
+  main:{st:'idle', act:'รอคำสั่ง', recent:[], n:0},
+  bots:[], slots:Array(6).fill(null), byAgent:{}, pending:[],
+  files:new Map(), ring:[], callTs:[],
+  stats:{calls:0, reads:0, edits:0, pass:0, fail:0, errs:0},
+  log:[], combo:0,
+};
+let XP = store.get(XP_KEY, 0);
+const levelOf = xp => { let lv=1, need=100; while(xp>=need){ xp-=need; lv++; need=100+(lv-1)*40; } return {lv, into:xp, need}; };
+
+function newStage(e){
+  S.session=e.session_id; S.cwd=e.cwd||S.cwd; S.stopped=false; S.stage++; S.t0=e.ts; S.phase='user';
+  S.prompt=(e.prompt||'คำสั่งใหม่').trim();
+  S.main={st:'work', act:'อ่านคำสั่ง', recent:[], n:0};
+  S.bots=[]; S.slots=Array(6).fill(null); S.byAgent={}; S.pending=[];
+  S.files=new Map(); S.ring=[]; S.callTs=[]; S.combo=0;
+  S.stats={calls:0, reads:0, edits:0, pass:0, fail:0, errs:0};
+}
+function addLog(ts, who, color, text){ S.log.push({ts, who, color, text}); if(S.log.length>40) S.log.shift(); }
+function touch(path, rw, who, ts){
+  const f=S.files.get(path) || {path, r:0, w:0, who, t:0};
+  f[rw]++; f.who=who; f.t=ts; S.files.delete(path); S.files.set(path, f);
+}
+function placeSlot(b){
+  let k=SLOT_FILL.find(j=>!S.slots[j]);
+  if(k===undefined){   // every slot taken: the bot that finished longest ago gives up its seat
+    let best=-1; SLOT_FILL.forEach(j=>{ const x=S.slots[j]; if(x.st!=='work' && x.st!=='queued' && (best<0 || x.t1<S.slots[best].t1)) best=j; });
+    k = best<0 ? undefined : best;
+  }
+  if(k===undefined) return;
+  if(S.slots[k]) S.slots[k].slot=-1;
+  S.slots[k]=b; b.slot=k; b.fresh=true;
+}
+function makeBot(type, desc, use, ts){
+  const r=roleOf(type), n=S.bots.length+1;
+  const b={id:use||`b${n}-${ts}`, use, n, type, desc:desc||type, role:r.role, c:r.c, st:'queued', tools:0, files:new Set(), last:'รับงาน', t0:ts, t1:null, slot:-1, agentId:null};
+  S.bots.push(b); placeSlot(b); return b;
+}
+// the bot behind a subagent's event; one dispatched before the page opened is made on the spot
+function botOf(e){
+  let b=S.byAgent[e.agent_id];
+  if(!b){ b=makeBot(e.agent_type, e.agent_type||'subagent', null, e.ts); b.agentId=e.agent_id; b.st='work'; S.byAgent[e.agent_id]=b; }
+  return b;
+}
+const tagOf = b => `${b.role} :${String(b.n).padStart(2,'0')}`;
+function finishBot(b, ts, ok=true){
+  if(b.st==='done' || b.st==='fail') return false;
+  b.st = ok?'done':'fail'; b.t1=ts; b.last = ok ? `✓ clear · ${b.tools} actions` : '✕ failed';
+  S.pending=S.pending.filter(x=>x!==b);
+  return true;
+}
+
+// ───────────── events → state (+ game moments unless replaying) ─────────────
+function onEvent(e, quiet){
+  const name=e.hook_event_name;
+  if(!name) return;
+  if(name==='UserPromptSubmit' && AGENT_MSG.test(e.prompt||'')) return;
+  // follow the session that spoke last; switch once it has finished or gone quiet for a minute
+  if(S.session && e.session_id && e.session_id!==S.session && name!=='UserPromptSubmit' && !(S.stopped || e.ts-S.lastAt>60)) return;
+  if(name==='UserPromptSubmit'){
+    newStage(e);
+    addLog(e.ts,'USER','#ffffff',S.prompt);
+    if(!quiet) banner(`Stage ${S.stage}`, S.prompt.slice(0,60), '#3fd0ff');
+    return dirty();
+  }
+  if(S.session!==e.session_id && e.session_id){ const keep=S.stage; newStage({...e, prompt:'งานต่อเนื่อง'}); S.stage=keep; }
+  if(e.cwd && !S.cwd) S.cwd=e.cwd;
+  S.lastAt=e.ts; S.stopped=false;
+  if(S.main.st==='wait' && name!=='Notification') S.main.st='work';
+
+  const tool=e.tool_name, input=e.input||{};
+  if(name==='PreToolUse' && (tool==='Agent'||tool==='Task') && !e.agent_id){
+    const b=makeBot(input.subagent_type||'general-purpose', input.description, e.tool_use_id, e.ts);
+    S.pending.push(b);
+    S.main.st='work'; S.main.act=`สั่ง ${b.role} #${b.n}`; S.phase='bots';
+    pushRing('agent'); S.main.n++;
+    S.main.recent.unshift({g:'◆', c:KIND.agent.c, text:`dispatch ${b.role} #${b.n}`, sub:b.desc}); S.main.recent.length=Math.min(S.main.recent.length,10);
+    addLog(e.ts,'MAIN :00',LOOK.MAIN,`dispatched ${b.role} #${b.n} · ${b.desc}`);
+    if(!quiet){ gain(KIND.agent.xp,'main'); send([['main'],['hub'],['s'+b.slot]], b.c); }
+    return dirty();
+  }
+  if(name==='SubagentStart' && e.agent_id){
+    let i=S.pending.findIndex(b=>b.type===e.agent_type); if(i<0) i=0;
+    const b=S.pending.splice(i,1)[0];
+    if(b){ b.agentId=e.agent_id; b.st='work'; S.byAgent[e.agent_id]=b; }
+    return dirty();
+  }
+  if(name==='PreToolUse' || name==='PostToolUseFailure'){
+    const fail=name==='PostToolUseFailure', k=kindOf(tool,input), tgt=target(input), b=e.agent_id?botOf(e):null;
+    const who = b ? tagOf(b) : 'MAIN :00', color = b ? b.c : LOOK.MAIN;
+    const fp=input.file_path||input.notebook_path;
+    if(!fail){
+      S.stats.calls++; S.callTs.push(e.ts); pushRing(k);
+      if(k==='read') S.stats.reads++;
+      if(k==='edit') S.stats.edits++;
+      if(fp) touch(fp, k==='edit'?'w':'r', b?`${b.role[0]}${b.n}`:'M', e.ts);
+      if(b){ b.st='work'; b.tools++; b.last=`${KIND[k].g} ${toolLabel(tool)} ${tgt}`; if(fp) b.files.add(fp); }
+      else { S.main.st='work'; S.main.n++; S.main.act=`${toolLabel(tool)} ${tgt}`;
+        S.main.recent.unshift({g:KIND[k].g, c:KIND[k].c, text:toolLabel(tool), sub:tgt}); S.main.recent.length=Math.min(S.main.recent.length,10);
+        S.phase = fp ? 'disk' : (S.bots.some(x=>x.st==='work') ? 'bots' : 'main'); }
+      addLog(e.ts, who, color, `${toolLabel(tool)}${tgt?' · '+tgt:''}`);
+      if(!quiet){
+        S.combo++; gain(KIND[k].xp*(1+Math.min(S.combo,30)/15), b||'main');
+        if(k==='edit') loot(b||'main');
+        if(b) send(fp ? [['s'+b.slot,1],['hub',1],['disk']] : [['s'+b.slot,1]], KIND[k].c);
+        else if(fp) send([['main'],['disk']], KIND[k].c);
+        else send([['main'],['hub']], KIND[k].c);
+      }
+    } else {
+      S.stats.errs++; pushRing('fail');
+      if(k==='test') S.stats.fail++;
+      if(b){ b.last=`✕ ${toolLabel(tool)} ${tgt}`; b.hurt=Date.now(); } else { S.main.act=`✕ ${toolLabel(tool)} พลาด`; S.main.hurt=Date.now(); }
+      addLog(e.ts, who, '#ff4d5e', `✕ failed · ${toolLabel(tool)}${tgt?' · '+tgt:''}`);
+      if(!quiet){ const lost=S.combo; S.combo=0; floatAt(actorEl(b||'main'), lost>=5?`COMBO ×${lost} LOST`:'MISS', '#ff4d5e'); }
+    }
+    return dirty();
+  }
+  if(name==='PostToolUse'){
+    if(!e.agent_id && (tool==='Agent'||tool==='Task')){
+      // a background subagent returns here as soon as it is launched; once it has started, only SubagentStop ends it
+      const b=S.bots.find(x=>x.use===e.tool_use_id);
+      if(b && !b.agentId && finishBot(b, e.ts)) addLog(e.ts, tagOf(b), b.c, 'returned to main');
+      return dirty();
+    }
+    if(kindOf(tool,input)==='test'){
+      const b=e.agent_id?botOf(e):null;
+      S.stats.pass++;
+      addLog(e.ts, b?tagOf(b):'MAIN :00', '#39e58c', `✓ pass · ${target(input)}`);
+      if(!quiet){ gain(8, b||'main'); floatAt(actorEl(b||'main'),'PASS!','#39e58c'); }
+      return dirty();
+    }
+    return;
+  }
+  if(name==='SubagentStop' && e.agent_id){
+    const b=S.byAgent[e.agent_id];
+    if(b && finishBot(b, e.ts)){
+      addLog(e.ts, tagOf(b), '#39e58c', `quest clear · ${b.tools} actions · ${b.files.size} files → main`);
+      if(!quiet){ gain(20, b); floatAt(actorEl(b),'QUEST CLEAR','#39e58c'); send([['s'+b.slot,1],['hub',1],['main',1]], '#39e58c'); }
+    }
+    if(!S.bots.some(x=>x.st==='work'||x.st==='queued')){ S.main.act='รวมผลจากทีม'; S.phase='main'; }
+    return dirty();
+  }
+  if(name==='Notification'){
+    const perm = e.notification_type ? e.notification_type==='permission_prompt' : /permission/i.test(e.message||'');
+    if(perm){ S.main.st='wait'; S.main.act='รอคุณอนุมัติ'; addLog(e.ts,'MAIN :00','#ffd23f','⏸ waiting for your approval');
+      if(!quiet) banner('Paused','main is waiting for you','#ffd23f'); }
+    return dirty();
+  }
+  if(name==='PreCompact'){
+    addLog(e.ts,'MAIN :00','#a46bff',`memory compact (${e.trigger||'auto'})`);
+    if(!quiet) floatAt(actorEl('main'),'MEMORY COMPACT','#a46bff');
+    return dirty();
+  }
+  if(name==='Stop' && !e.agent_id){
+    S.stopped=true; S.phase='done';
+    S.bots.forEach(b=>finishBot(b, e.ts));
+    S.main.st='idle'; S.main.act='ตอบ user แล้ว · รองานถัดไป';
+    const secs=Math.max(1, Math.round(e.ts-S.t0));
+    addLog(e.ts,'MAIN :00','#39e58c',`stage clear · ${S.stats.calls} actions · ${S.bots.length} bots · ${S.files.size} files · ${secs}s`);
+    if(!quiet){ gain(30,'main'); banner('Stage clear!', `${S.stats.calls} actions · ${S.bots.length} bots · ${S.stats.edits} edits · ${secs}s`, '#39e58c'); }
+    return dirty();
+  }
+}
+function pushRing(k){ S.ring.push(k); if(S.ring.length>RING_N) S.ring.shift(); }
+
+// ───────────── game layer ─────────────
+let floatsThisSec=0; setInterval(()=>floatsThisSec=0, 1000);
+function actorEl(a){ return a==='main' ? $('mainAva') : (a && a.slot>=0 ? $('slot'+a.slot) : $('mainAva')); }
+function floatAt(el, text, color){
+  if(!el || document.hidden || floatsThisSec++>6) return;
+  const r=el.getBoundingClientRect(), f=document.createElement('div');
+  f.className='float'; f.textContent=text; f.style.setProperty('--c', color);
+  f.style.left=(r.left+r.width/2)+'px'; f.style.top=(r.top-6)+'px';
+  $('fx').appendChild(f); setTimeout(()=>f.remove(), 1200);
+}
+function gain(n, who){
+  n=Math.max(1, Math.round(n));
+  // only real work counts toward the saved level; the demo plays with a copy
+  const before=levelOf(XP).lv; XP+=n; if(S.mode==='live') store.set(XP_KEY, XP);
+  floatAt(actorEl(who), `+${n} XP`, '#ffd23f');
+  const lv=levelOf(XP).lv;
+  if(lv>before){
+    if(tierOf(lv)>tierOf(before) && !QS.has('tier')) evolve(lv);
+    else banner(`Level ${lv}!`, 'the team levels up', '#ffd23f');
+    $('brand').classList.remove('lvup'); void $('brand').offsetWidth; $('brand').classList.add('lvup');
+  }
+  if(S.combo>=5){ const c=$('combo'); c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+}
+// a new form: every robot flares up, rings burst out of it, and it comes back in its new parts
+function evolve(lv){
+  const f=FORMS[tierOf(lv)];
+  bannerAt=0; banner('Evolution!', `LV ${lv} · every bot becomes ${f.name} ${f.title}`, '#ff9f43');
+  if(REDUCED || document.hidden){ paintAvatars(); return; }
+  document.body.classList.add('evolving');
+  [$('mainAva'), ...$('mascots').children, ...[0,1,2,3,4,5].filter(k=>S.slots[k]).map(k=>$('slot'+k).firstElementChild)].forEach(el=>{
+    const r=el.getBoundingClientRect(), d=document.createElement('div');
+    d.className='burst'; d.style.left=(r.left+r.width/2)+'px'; d.style.top=(r.top+r.height/2)+'px';
+    $('fx').appendChild(d); setTimeout(()=>d.remove(), 1100);
+  });
+  setTimeout(paintAvatars, 650);   // the swap happens at the brightest moment
+  setTimeout(()=>document.body.classList.remove('evolving'), 1500);
+}
+// an edited file drops a gem that flies into the LOOT card
+function loot(who){
+  const from=actorEl(who), to=$('stLoot'); if(!from || REDUCED || document.hidden) return;
+  const a=from.getBoundingClientRect(), b=to.getBoundingClientRect(), g=document.createElement('div');
+  g.className='gem'; g.style.left=(a.left+a.width/2)+'px'; g.style.top=(a.top+a.height/2)+'px';
+  $('fx').appendChild(g);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ g.style.left=(b.left+b.width/2)+'px'; g.style.top=(b.top+b.height/2)+'px'; g.style.opacity='0'; }));
+  setTimeout(()=>{ g.remove(); to.classList.remove('bump'); void to.offsetWidth; to.classList.add('bump'); }, 950);
+}
+let bannerAt=0;
+function banner(title, sub, color){
+  if(document.hidden || Date.now()-bannerAt<900) return; bannerAt=Date.now();
+  $('fx').querySelectorAll('.banner').forEach(b=>b.remove());
+  const d=document.createElement('div'); d.className='banner'; d.style.setProperty('--c', color);
+  d.innerHTML=`<b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}`;
+  $('fx').appendChild(d); setTimeout(()=>d.remove(), 2300);
+}
+
+// ───────────── wires and packets ─────────────
+const WP={};   // wire paths by id: main, disk, hub, s0..s5
+function layoutWires(){
+  const svg=$('wires'); svg.innerHTML='';
+  if(getComputedStyle(svg).display==='none') return;
+  const bb=$('board').getBoundingClientRect(), R=el=>{ const r=el.getBoundingClientRect(); return {l:r.left-bb.left, t:r.top-bb.top, r:r.right-bb.left, b:r.bottom-bb.top, w:r.width, h:r.height}; };
+  const m=R($('mainPanel')), d=R($('diskPanel')), bus=R($('bus')), ring=R($('ring'));
+  const by=bus.t+bus.h/2, bc=bus.l+bus.w/2, cx=ring.l+ring.w/2, cy=ring.t+ring.h/2, rad=ring.w/2*.86;
+  const mp=[m.r, m.t+30], dp=[d.l, d.t+30];
+  const add=(id, dstr)=>{ const p=document.createElementNS(NS,'path'); p.setAttribute('d', dstr); p.id='w-'+id; svg.appendChild(p); WP[id]=p; };
+  add('main', `M${mp[0]} ${mp[1]}C${mp[0]+40} ${mp[1]} ${mp[0]+40} ${by} ${mp[0]+90} ${by}L${bc} ${by}`);
+  add('disk', `M${bc} ${by}L${dp[0]-90} ${by}C${dp[0]-40} ${by} ${dp[0]-40} ${dp[1]} ${dp[0]} ${dp[1]}`);
+  add('hub',  `M${bc} ${by}L${bc} ${bus.b+4}C${bc} ${(bus.b+ring.t)/2} ${cx} ${(bus.b+ring.t)/2} ${cx} ${cy-rad}`);
+  for(let k=0;k<6;k++){
+    const el=$('slot'+k); if(!el) continue;
+    const s=R(el), left=k<3, ex=left?s.r:s.l, ey=s.t+s.h/2;
+    const dx=ex-cx, dy=ey-cy, L=Math.hypot(dx,dy)||1, sx=cx+dx/L*rad, sy=cy+dy/L*rad, mid=(sx+ex)/2;
+    add('s'+k, `M${sx} ${sy}C${mid} ${sy} ${mid} ${ey} ${ex} ${ey}`);
+  }
+  markWires();
+}
+function markWires(){
+  for(let k=0;k<6;k++){ const p=WP['s'+k]; if(p) p.classList.toggle('on', !!(S.slots[k] && S.slots[k].st==='work')); }
+  const any=S.bots.some(b=>b.st==='work');
+  if(WP.hub) WP.hub.classList.toggle('on', any || (S.main.st==='work' && !S.stopped));
+  if(WP.main) WP.main.classList.toggle('on', S.main.st==='work' && !S.stopped);
+}
+const PK=[]; let pkRun=false, pkLast=0;
+// a square packet that runs along a chain of wires; [id, 1] runs that wire backwards
+function send(route, color){
+  if(REDUCED || document.hidden || PK.length>40) return;
+  const segs=route.map(([id,rev])=>({p:WP[id], rev:!!rev})).filter(s=>s.p);
+  if(!segs.length) return;
+  const c=document.createElementNS(NS,'rect'); c.setAttribute('width','11'); c.setAttribute('height','11'); c.setAttribute('rx','2'); c.setAttribute('class','pk');
+  c.style.fill=color; c.setAttribute('x','-99'); $('wires').appendChild(c);
+  PK.push({c, segs, i:0, d:0});
+  if(!pkRun){ pkRun=true; requestAnimationFrame(pkTick); }
+}
+function pkTick(t){
+  const dt=Math.min(40, t-(pkLast||t)); pkLast=t;
+  for(let j=PK.length-1;j>=0;j--){
+    const k=PK[j]; k.d+=dt*.6;
+    let s=k.segs[k.i], L=s.p.getTotalLength();
+    while(k.d>=L){ k.d-=L; k.i++; if(k.i>=k.segs.length) break; s=k.segs[k.i]; L=s.p.getTotalLength(); }
+    if(k.i>=k.segs.length){ k.c.remove(); PK.splice(j,1); continue; }
+    const pt=s.p.getPointAtLength(s.rev?L-k.d:k.d); k.c.setAttribute('x',pt.x-5.5); k.c.setAttribute('y',pt.y-5.5);
+  }
+  if(PK.length) requestAnimationFrame(pkTick); else { pkRun=false; pkLast=0; }
+}
+
+// ───────────── drawing ─────────────
+let isDirty=false;
+function dirty(){ if(!isDirty){ isDirty=true; requestAnimationFrame(render); } }
+const slotCache={};
+function buildSlots(){
+  const html=k=>`<div class="slot empty" id="slot${k}"><div class="ava"></div><div class="txt"></div></div>`;
+  $('slotsL').insertAdjacentHTML('beforeend', [0,1,2].map(html).join(''));
+  $('slotsR').insertAdjacentHTML('beforeend', [3,4,5].map(html).join(''));
+}
+function renderSlot(k){
+  const el=$('slot'+k), b=S.slots[k], ava=el.firstElementChild, txt=el.lastElementChild;
+  const hurt = b && b.hurt && Date.now()-b.hurt<700;
+  const cls = 'slot ' + (b ? `st-${b.st}${b.st==='done'?' done':''}${b.st==='fail'?' fail':''}${hurt?' hurt':''}${b.fresh?' fresh':''}` : 'empty');
+  if(el.className!==cls) el.className=cls;
+  if(b) b.fresh=false;
+  const avaKey=b?b.id:'';
+  if(slotCache['a'+k]!==avaKey){ slotCache['a'+k]=avaKey; ava.innerHTML=b?blob(b.role,42):''; el.style.setProperty('--c', b?b.c:'#3f4b7d'); }
+  const status = !b ? '' : b.st==='queued' ? 'spawning…' : b.st==='work' ? `${b.tools} actions · ${b.files.size} files` : b.st==='done' ? 'clear ✓' : 'failed ✕';
+  const t = b ? `<b><i>${b.role} #${b.n}</i> · ${esc(b.type)}</b><small>${esc(b.desc)}</small><em>${esc(b.last)}</em><small>${status}</small>`
+              : `<b>+ empty slot</b><small>waiting for main</small>`;
+  if(slotCache['t'+k]!==t){ slotCache['t'+k]=t; txt.innerHTML=t; }
+}
+function arc(cx,cy,r,a0,a1){ const x0=cx+r*Math.cos(a0), y0=cy+r*Math.sin(a0), x1=cx+r*Math.cos(a1), y1=cy+r*Math.sin(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; }
+function renderRing(){
+  const cx=135, cy=135, step=Math.PI*2/RING_N, gap=.025; let h='';
+  h+=`<circle cx="${cx+5}" cy="${cy+5}" r="118" fill="#000"/><circle cx="${cx}" cy="${cy}" r="118" fill="#070b1f" stroke="#2f6bff" stroke-width="3" style="filter:drop-shadow(0 0 10px rgba(63,123,255,.5))"/>`;
+  h+=`<g class="spin"><circle cx="${cx}" cy="${cy}" r="128" fill="none" stroke="#3fd0ff" stroke-width="2" stroke-dasharray="3 10"/></g>`;
+  for(let i=0;i<RING_N;i++){
+    const k=S.ring[i], a0=-Math.PI/2+i*step+gap, a1=a0+step-gap*2, newest=i===S.ring.length-1;
+    h+=`<path d="${arc(cx,cy,102,a0,a1)}" stroke="#05060f" stroke-width="${newest?26:24}" fill="none"/>`;
+    h+=`<path d="${arc(cx,cy,102,a0+.008,a1-.008)}" stroke="${k?KIND[k].c:'#151d48'}" stroke-width="${newest?20:18}" fill="none"/>`;
+  }
+  const total=S.bots.length, done=S.bots.filter(b=>b.st==='done'||b.st==='fail').length;
+  const frac = total ? done/total : (S.stopped && S.stage ? 1 : 0), C=2*Math.PI*80;
+  h+=`<circle cx="${cx}" cy="${cy}" r="80" fill="none" stroke="#05060f" stroke-width="12"/><circle cx="${cx}" cy="${cy}" r="80" fill="none" stroke="#151d48" stroke-width="7"/>`;
+  h+=`<circle cx="${cx}" cy="${cy}" r="80" fill="none" stroke="#39e58c" stroke-width="7" stroke-dasharray="${(C*frac).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-dasharray .5s"/>`;
+  h+=`<circle cx="${cx}" cy="${cy}" r="72" fill="#05060f" stroke="#2f6bff" stroke-width="3"/>`;
+  $('ringSvg').innerHTML=h;
+  $('ring').classList.toggle('working', !S.stopped && S.stage>0);
+  $('ringLbl').textContent=`MAIN · STAGE ${S.stage}`;
+  const n=$('ringN');
+  n.textContent = total ? `${done}/${total}` : String(S.stats.calls);
+  n.classList.toggle('clear', S.stopped && S.stage>0);
+  $('ringSub').textContent = S.stopped ? (S.stage?'stage clear ✓':'idle') : total ? 'bots cleared' : 'actions this stage';
+}
+function spark(){
+  const now=S.mode==='demo'||!S.callTs.length ? Date.now()/1000 : Math.max(Date.now()/1000, S.callTs[S.callTs.length-1]);
+  const B=24, W=5, buckets=Array(B).fill(0);
+  S.callTs.forEach(t=>{ const i=B-1-Math.floor((now-t)/W); if(i>=0&&i<B) buckets[i]++; });
+  const mx=Math.max(2,...buckets);
+  const pts=buckets.map((v,i)=>`${(i/(B-1)*100).toFixed(1)},${(20-v/mx*18).toFixed(1)}`).join(' ');
+  $('spark').innerHTML=`<polyline points="${pts}" fill="none" stroke="#39e58c" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #39e58c)" vector-effect="non-scaling-stroke"/>`;
+}
+function pips(id, on, n){ $(id).innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join(''); }
+const FLOW=[['user','User prompt'],['main','Main thinks'],['bots','Bots work in parallel'],['disk','Shared disk'],['done','✓ Stage clear']];
+function render(){
+  isDirty=false;
+  const mode=$('mode'); mode.textContent = S.mode==='live'?'LIVE':S.mode==='demo'?'DEMO':'OFFLINE'; mode.className='mode '+S.mode;
+  $('sid').textContent = S.session ? S.session.slice(0,8) : '—';
+  const cwdName = S.cwd ? S.cwd.split('/').filter(Boolean).slice(-2).join('/') : '—';
+  $('cwd').textContent=cwdName; $('busCwd').textContent=cwdName;
+  const running=S.bots.filter(b=>b.st==='work'||b.st==='queued').length;
+  $('nb').textContent=S.bots.length; $('busN').textContent=running;
+  $('prompt').innerHTML = S.stage ? `stage ${S.stage} · <q>${esc(S.prompt)}</q>` : 'รอคำสั่งจาก user';
+  const roles=[...new Map(S.bots.map(b=>[`${b.role} · ${b.type}`, b.c]))];
+  $('chips').innerHTML = (roles.length?roles:[['no bots dispatched yet','#7e8cc0']]).slice(0,5).map(([t,c])=>`<span class="chip" style="--c:${c}">${esc(t)}</span>`).join('');
+  const F=FORMS[TIER], nx=FORMS[TIER+1], L=levelOf(XP);
+  $('form').innerHTML = `<b>${F.name} ${F.title}</b>${nx?` · next form at LV ${nx.lv}`:' · final form'}`;
+  $('lv').textContent=L.lv; $('xpfill').style.width=(L.into/L.need*100).toFixed(1)+'%'; $('xpt').textContent=`${L.into} / ${L.need} XP`;
+  const cb=$('combo'); cb.textContent=`COMBO ×${S.combo}`; cb.classList.toggle('on', S.combo>=5);
+  // stats
+  $('nCalls').textContent=S.stats.calls; spark();
+  const writes=[...S.files.values()].filter(f=>f.w).length;
+  $('nFiles').textContent=S.files.size; $('rw').textContent=`${S.stats.reads} read · ${S.stats.edits} write`;
+  const tests=S.stats.pass+S.stats.fail;
+  $('nPass').textContent = tests ? Math.round(S.stats.pass/tests*100)+'%' : '—';
+  $('pf').textContent = tests ? `${S.stats.pass} pass · ${S.stats.fail} fail` : 'no tests yet';
+  pips('passPips', tests?Math.round(S.stats.pass/tests*6):0, 6);
+  $('nLoot').textContent=writes; pips('lootPips', Math.min(writes,6), 6);
+  // flow
+  const at=FLOW.findIndex(f=>f[0]===S.phase);
+  $('flow').innerHTML = FLOW.map(([k,t],i)=>`<span class="f ${i===at?'on':i<at||S.phase==='done'?'past':''}">${t}</span>`).join('<span class="arr">→</span>');
+  // main panel
+  const hurtM = S.main.hurt && Date.now()-S.main.hurt<700;
+  $('mainHead').className='bothead st-'+(hurtM?'fail hurt':S.main.st);
+  const pill=$('mainPill'); pill.textContent=S.main.act; pill.className='pill '+(S.main.st==='wait'?'wait':hurtM?'fail':S.main.st==='idle'?'idle':'');
+  pill.style.setProperty('--c', LOOK.MAIN);
+  $('mainN').textContent=S.main.n;
+  $('mainList').innerHTML = S.main.recent.length ? S.main.recent.map((r,i)=>`<li class="${i===0&&!S.stopped?'hot':''}"><span class="g">${r.g}</span><span>${esc(r.text)} <span class="d">${esc(r.sub)}</span></span><em></em></li>`).join('')
+    : '<li class="empty">— no actions yet —</li>';
+  $('dispN').textContent=S.bots.length;
+  $('dispList').innerHTML = S.bots.length ? S.bots.slice(-9).map(b=>{ const s=b.st==='work'?['●','run']:b.st==='queued'?['○','spawn']:b.st==='done'?['✓','clear']:['✕','fail'];
+      return `<li><span class="g" style="color:${b.c};-webkit-text-stroke:1px #111">◆</span><span>${b.role} #${b.n} <span class="d">${esc(b.desc)}</span></span><em>${s[0]} ${s[1]}</em></li>`; }).join('')
+    : '<li class="empty">— main works alone —</li>';
+  // slots + ring
+  for(let k=0;k<6;k++) renderSlot(k);
+  renderRing(); markWires();
+  // loot
+  const lootList=[...S.files.values()].filter(f=>f.w).reverse();
+  $('vaultN').textContent=lootList.length;
+  $('vault').innerHTML = lootList.length ? lootList.slice(0,4).map(f=>`<li><span>✎ ${esc(rel(f.path))}</span><em>×${f.w} · ${esc(f.who)}</em></li>`).join('') + (lootList.length>4?`<li class="empty">+${lootList.length-4} more</li>`:'')
+    : '<li class="empty">no loot yet · edits drop here</li>';
+  // disk
+  const files=[...S.files.values()].reverse(), latest=files[0]?files[0].t:0;
+  $('diskN').textContent=files.length;
+  $('diskPill').textContent=`${files.length} files · ${S.stats.reads} reads · ${S.stats.edits} writes`;
+  $('diskList').innerHTML = files.length ? files.slice(0,22).map(f=>`<li class="${f.t>=latest-2&&!S.stopped?'hot':''}"><span class="g">${f.w?'✎':'⌕'}</span><span>${esc(rel(f.path))}</span><em>${f.w?`W${f.w} `:''}${f.r?`R${f.r} `:''}· ${esc(f.who)}</em></li>`).join('')
+    : '<li class="empty">— disk untouched —</li>';
+  // quests
+  const qs=S.bots.slice(-3);
+  $('quests').innerHTML = [0,1,2].map(i=>{ const b=qs[i];
+    if(!b) return `<div class="quest card ghost"><header><b>Quest slot ${i+1}</b><span class="badge">EMPTY</span></header><div class="in"><p>รอ main สั่งงานบอท</p></div></div>`;
+    const badge = b.st==='work'?['run','RUNNING']:b.st==='queued'?['','SPAWNING']:b.st==='done'?['clear','CLEAR']:['fail','FAILED'];
+    const secs=Math.round((b.t1||S.lastAt||b.t0)-b.t0);
+    return `<div class="quest card" style="--c:${b.c}"><header><b><i>QUEST #${b.n}</i> · ${b.role} · ${esc(b.type)}</b><span class="badge ${badge[0]}">${badge[1]}</span></header>
+      <div class="in"><p>${esc(b.desc)}</p><div class="hl">${esc(b.last)}</div><small>✓ ${b.tools} actions · ${b.files.size} files · ${secs}s</small></div></div>`; }).join('');
+  // log
+  $('log').innerHTML = S.log.slice(-14).map(l=>`<li><time>${hms(l.ts)}</time><span class="t" style="--c:${l.color}">${esc(l.who)}</span><span>${esc(l.text)}</span></li>`).join('')
+    || '<li><time>--:--:--</time><span class="t" style="--c:#7e8cc0">OFFICE</span><span>waiting for the feed…</span></li>';
+}
+setInterval(()=>{ $('clock').textContent=new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); spark();
+  if(S.slots.some(b=>b&&b.hurt) || S.main.hurt) dirty(); }, 1000);
+
+// ───────────── the feed ─────────────
+// the office mod and tools/office-hook.py may both be writing: the same event can arrive twice, a few ms apart
+const SEEN=new Map(), DONE=new Set();
+function dup(e){
+  const k=[e.hook_event_name,e.session_id,e.agent_id||'',e.tool_use_id||'',e.prompt||'',e.message||''].join('|');
+  const t=SEEN.get(k); SEEN.set(k, e.ts);
+  if(SEEN.size>5000) for(const [kk,tt] of SEEN) if(e.ts-tt>120) SEEN.delete(kk);
+  return t!==undefined && Math.abs(e.ts-t)<3;
+}
+function parse(text){
+  return text.split('\n').filter(Boolean).map(l=>{ try{ const e=JSON.parse(l); e._raw=l; return e; }catch(_){ return null; } }).filter(e=>e && e.hook_event_name);
+}
+let maxTs=0;
+function ingest(evs){
+  evs.sort((a,b)=>a.ts-b.ts).forEach(e=>{
+    if(DONE.has(e._raw)) return; DONE.add(e._raw);
+    if(e.ts>maxTs) maxTs=e.ts;
+    if(dup(e)) return;
+    try{ onEvent(e, false); }catch(err){ console.error(err); }
+  });
+  if(DONE.size>6000) DONE.clear();   // the feed keeps its newest 1500 lines; dup() still drops a re-read line
+}
+// first contact: replay the latest session's current stage silently, so the board shows where it is now
+function catchUp(evs){
+  evs.forEach(e=>DONE.add(e._raw)); maxTs=evs.length?evs[evs.length-1].ts:0;
+  const last=[...evs].reverse().find(e=>e.session_id); if(!last) return;
+  const mine=evs.filter(e=>e.session_id===last.session_id);
+  let i=mine.length-1; while(i>=0 && !(mine[i].hook_event_name==='UserPromptSubmit' && !AGENT_MSG.test(mine[i].prompt||''))) i--;
+  if(i<0) return;
+  mine.slice(i).forEach(e=>{ if(!dup(e)) try{ onEvent(e, true); }catch(err){ console.error(err); } });
+}
+async function poll(){
+  let text=null;
+  if(!QS.has('demo')){ try{ const r=await fetch(FEED,{cache:'no-store'}); if(r.ok) text=await r.text(); }catch(_){} }
+  if(text!==null){
+    const evs=parse(text);
+    if(S.mode!=='live'){ stopDemo(); S.mode='live'; catchUp(evs); dirty(); }
+    else ingest(evs.filter(e=>e.ts>maxTs-10));
+  } else if(S.mode==='boot') startDemo();
+  setTimeout(poll, S.mode==='live' ? 700 : 4000);
+}
+
+// ───────────── demo: a scripted stage when there is no feed ─────────────
+let demoOn=false, demoTimer=null;
+function demoScript(){
+  const sid='demo-session', cwd='/demo/app', s=[]; let u=0;
+  const ev=(name,o={})=>({hook_event_name:name, session_id:sid, cwd, ...o});
+  const P=(ms,e)=>s.push([ms,e]);
+  const tool=(ms,name,input,agent,fail)=>{ const id='du'+(++u); P(ms, ev('PreToolUse',{tool_name:name, tool_use_id:id, input, ...agent}));
+    P(250, ev(fail?'PostToolUseFailure':'PostToolUse',{tool_name:name, tool_use_id:id, input, ...agent})); };
+  P(900, ev('UserPromptSubmit',{prompt:'add a dark-mode toggle to settings and make the tests pass'}));
+  tool(800,'Read',{file_path:cwd+'/src/App.tsx'}); tool(600,'Grep',{pattern:'theme'}); tool(700,'TodoWrite',{});
+  const bots=[['Explore','map every place the theme is read','a1'],['general-purpose','build the toggle + persist it','a2'],['tester','run the suite and fix what breaks','a3']];
+  bots.forEach(([type,desc,id],i)=>{ P(500, ev('PreToolUse',{tool_name:'Agent', tool_use_id:'ag'+i, input:{subagent_type:type, description:desc}}));
+    P(300, ev('SubagentStart',{agent_id:id, agent_type:type})); });
+  const A=i=>({agent_id:bots[i][2], agent_type:bots[i][0]});
+  const plan=[
+    [0,'Glob',{pattern:'src/**/*.tsx'}],[1,'Read',{file_path:cwd+'/src/settings/Settings.tsx'}],[0,'Grep',{pattern:'useTheme'}],
+    [0,'Read',{file_path:cwd+'/src/theme/tokens.ts'}],[1,'Edit',{file_path:cwd+'/src/settings/Settings.tsx'}],[2,'Read',{file_path:cwd+'/package.json'}],
+    [0,'Read',{file_path:cwd+'/src/components/Header.tsx'}],[1,'Write',{file_path:cwd+'/src/theme/useDarkMode.ts'}],[2,'Bash',{command:'npm test -- settings'},true],
+    [1,'Edit',{file_path:cwd+'/src/theme/tokens.ts'}],[2,'Read',{file_path:cwd+'/src/settings/Settings.test.tsx'}],[2,'Edit',{file_path:cwd+'/src/settings/Settings.test.tsx'}],
+    [1,'Edit',{file_path:cwd+'/src/App.tsx'}],[2,'Bash',{command:'npm test'}],[2,'Bash',{command:'npx tsc --noEmit'}],
+  ];
+  plan.forEach(([i,name,input,fail],j)=>{ tool(550+((j*137)%400), name, input, A(i), fail);
+    if(j===6) P(400, ev('SubagentStop',{agent_id:'a1'})); if(j===12) P(400, ev('SubagentStop',{agent_id:'a2'})); });
+  P(600, ev('SubagentStop',{agent_id:'a3'}));
+  tool(700,'Bash',{command:'git diff --stat'}); tool(600,'Read',{file_path:cwd+'/src/App.tsx'});
+  P(900, ev('Stop'));
+  P(7000, null);
+  return s;
+}
+function startDemo(){
+  if(demoOn) return; demoOn=true; S.mode='demo'; dirty();
+  let steps=demoScript(), i=0;
+  const next=()=>{ if(!demoOn) return;
+    if(i>=steps.length){ steps=demoScript(); i=0; }
+    const [ms,e]=steps[i++];
+    demoTimer=setTimeout(()=>{ if(e){ e.ts=Date.now()/1000; onEvent(e, false); } next(); }, ms);
+  };
+  next();
+}
+function stopDemo(){
+  if(!demoOn) return; demoOn=false; clearTimeout(demoTimer); XP=store.get(XP_KEY, 0);
+  // forget the demo stage before the real feed is replayed
+  newStage({session_id:null, ts:0});
+  Object.assign(S, {session:null, cwd:'', prompt:'', stage:0, stopped:true, phase:'idle', log:[], main:{st:'idle', act:'รอคำสั่ง', recent:[], n:0}});
+  paintAvatars();
+}
+
+buildSlots(); paintAvatars(); render();
+addEventListener('resize', ()=>{ layoutWires(); dirty(); });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(()=>{ layoutWires(); dirty(); });
+setTimeout(layoutWires, 300);
+if(QS.has('demo')) startDemo();
+poll();
+</script>
+</body>
+</html>
