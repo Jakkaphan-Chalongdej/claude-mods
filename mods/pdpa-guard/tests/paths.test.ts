@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { config } from '../hooks/config'
-import { bashTouchesSecrets, isSecretPath } from '../hooks/paths'
+import { bashTouchesSecrets, globTouchesSecrets, isSecretPath } from '../hooks/paths'
 
 test('isSecretPath flags secret files', async () => {
   for (const p of ['/a/.env', '.env.local', 'config/.env.production', '~/.ssh/id_rsa', 'server.pem', 'credentials.json', 'credentials-prod.json', '.npmrc'])
@@ -59,4 +59,52 @@ test('regression: false positives pass', async () => {
   expect(isSecretPath('.key', [])).toBe(false)
   expect(isSecretPath('api.key', [])).toBe(true)
   expect(isSecretPath('.env.local.example', [])).toBe(false)
+})
+
+test('regression: case aliases are secret (macOS disks ignore case)', async () => {
+  for (const p of ['.ENV', '.Env.local', 'ID_RSA', 'Credentials.json', '/a/.ENV.PRODUCTION'])
+    expect([p, isSecretPath(p, [])]).toEqual([p, true])
+  expect(typeof bashTouchesSecrets('cat .ENV', [])).toBe('string')
+  for (const p of ['.ENV.EXAMPLE', '.Env.Sample', 'ID_RSA.PUB'])
+    expect([p, isSecretPath(p, [])]).toEqual([p, false])
+})
+
+test('regression: every Bash deny reason is Thai', async () => {
+  const cmds = ['cat .env', 'env', 'printenv', 'export -p', 'export', 'set', 'docker inspect x', 'cat /proc/1/environ', 'cat .env*']
+  for (const c of cmds) {
+    const r = bashTouchesSecrets(c, [])
+    expect([c, typeof r === 'string' && /[\u0E00-\u0E7F]/.test(r)]).toEqual([c, true])
+  }
+})
+
+test('regression: more secret files', async () => {
+  for (const p of ['~/.aws/credentials', 'credentials', '.git-credentials', '/h/.envrc', '.pgpass', 'CREDENTIALS'])
+    expect([p, isSecretPath(p, [])]).toEqual([p, true])
+  for (const c of ['cat ~/.aws/credentials', 'cat .git-credentials', 'cat .envrc', 'cat ~/.pgpass'])
+    expect([c, typeof bashTouchesSecrets(c, [])]).toEqual([c, 'string'])
+  for (const p of ['credentials.ts', 'src/credentials/index.ts', 'credentials.md'])
+    expect([p, isSecretPath(p, [])]).toEqual([p, false])
+})
+
+test('regression: bare export prints the environment', async () => {
+  for (const c of ['export', 'FOO=1 export', 'ls; export', 'sudo export'])
+    expect([c, typeof bashTouchesSecrets(c, [])]).toEqual([c, 'string'])
+  for (const c of ['export FOO=1', 'export PATH=$PATH:/x'])
+    expect([c, bashTouchesSecrets(c, [])]).toEqual([c, null])
+})
+
+test('globTouchesSecrets: the glob test Bash uses', async () => {
+  for (const g of ['.env*', '**/.env*', '*.pem', 'id_*', '.ENV*', '/p/.env*', '.git-cred*', '.envr?'])
+    expect([g, typeof globTouchesSecrets(g, [])]).toEqual([g, 'string'])
+  for (const g of ['*.ts', '**/*.md', 'src/**', '*', '.env.example'])
+    expect([g, globTouchesSecrets(g, [])]).toEqual([g, null])
+  expect(globTouchesSecrets('fixtures/.env*', ['fixtures/**'])).toBe(null)
+})
+
+test('regression: brace globs that name a secret file', async () => {
+  for (const c of ['cat .{env,x}', 'cat {a,.env}', 'cat *.{pem,txt}'])
+    expect([c, typeof bashTouchesSecrets(c, [])]).toEqual([c, 'string'])
+  expect(typeof globTouchesSecrets('**/*.{pem,key}', [])).toBe('string')
+  expect(globTouchesSecrets('*.{ts,tsx}', [])).toBe(null)
+  expect(bashTouchesSecrets('echo {a,b}', [])).toBe(null)
 })
