@@ -225,3 +225,22 @@ test('a file that cannot be read for the label check denies with the guard-faile
   expect(r.deny).toBe('pdpa-guard: ตรวจไม่สำเร็จ จึงบล็อกไว้ก่อน')
   expect(ran.n).toBe(0)
 })
+
+test('session start shows the shield in the status line before anything is masked', async ($, on) => {
+  const statuses: any[] = []
+  answer(on, 'Read', { result: { type: 'text', file: { content: 'x' } } }, undefined, [], statuses)
+  on('session.start', ($$: any, e: any) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(statuses).toEqual(['🛡 PDPA'])
+})
+
+test('session start after masking keeps the session count on the shield', async ($, on) => {
+  const statuses: any[] = []
+  answer(on, 'Read', { result: { type: 'text', file: { content: 'tel 0812345678' } } }, undefined, [], statuses)
+  on('session.start', ($$: any, e: any) => ({ cwd: e.cwd }))
+  await $.tool.call({ tool: 'Read', file_path: '/p/cv.txt' })
+  await flush()
+  statuses.length = 0
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(statuses).toEqual(['🛡 PDPA ซ่อนแล้ว 1'])
+})

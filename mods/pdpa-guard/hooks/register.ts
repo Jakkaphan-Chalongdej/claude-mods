@@ -21,6 +21,19 @@ const secretDeny = (p: string) => ({ deny: `pdpa-guard: ${p} เป็นไฟ�
 const summary = (c: Counts) => Object.entries(c).map(([k, n]) => `${k}×${n}`).join(', ')
 const total = (c: Counts) => Object.values(c).reduce((a, n) => a + (n ?? 0), 0)
 
+// the shield stays in the status line for the whole session: plain until something is masked, then the session count
+async function showShield($: EngineInterface) {
+  const n = await read($, maskedAtom)
+  await $.ui.status(n > 0 ? `🛡 PDPA ซ่อนแล้ว ${n}` : '🛡 PDPA')
+}
+
+// a reload runs session.start again; the count lives in $.state, so the shield keeps it
+async function sessionStart($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
+  const result = await next(e)
+  try { await showShield($) } catch {}
+  return result
+}
+
 // only counts and kinds are ever shown, never a detected value
 async function report($: EngineInterface, tool: string, counts: Counts, images: number) {
   try {
@@ -28,7 +41,7 @@ async function report($: EngineInterface, tool: string, counts: Counts, images: 
     if (n > 0) {
       await $.ui.toast(`pdpa-guard: ซ่อน ${n} รายการ (${summary(counts)}) ใน ${tool}`)
       await update($, maskedAtom, v => v + n)
-      await $.ui.status(`🛡 PDPA ซ่อนแล้ว ${await read($, maskedAtom)}`)
+      await showShield($)
     }
     if (images > 0) await $.ui.toast('pdpa-guard: มีภาพ/PDF ที่ตรวจไม่ได้ส่งให้โมเดล')
   } catch {}
@@ -110,4 +123,6 @@ export const register: Register = (on, options) => {
 
   // every tool, MCP included: let it run, then mask what the model would read
   on('tool.call', mask).catch(() => ({ deny: MASK_FAILED }))
+
+  on('session.start', sessionStart)
 }
