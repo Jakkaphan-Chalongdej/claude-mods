@@ -106,3 +106,88 @@ test('regression: NAMED does not cross newlines', async () => {
   expect(mask('API_KEY=\nfoo')).toBe('API_KEY=\nfoo')
   expect(mask('API_KEY = abc123def456')).toBe('API_KEY = [SECRET#1]')
 })
+
+test('regression: NAMED leaves ordinary source code untouched', async () => {
+  for (const s of [
+    'password: string',
+    'max_tokens: 1024',
+    'const token = req.headers.authorization',
+    'if (password === input)',
+    'const secretDeny = (p: string)',
+    'buffer.tokens : null',
+    'TOKEN_LIMIT=4096',
+    // lines of this mod's own source, which is ordinary code
+    "const secretDeny = (p: string) => ({ deny: `pdpa-guard: ${p} เป็นไฟล์ความลับ` })",
+    '  password: string;\n  token?: undefined',
+    'API_TOKEN=process.env.API_TOKEN',
+    'secret_key = os.environ["SECRET_KEY"]',
+    'TOKEN = getToken()',
+  ])
+    expect([s, mask(s)]).toEqual([s, s])
+})
+
+test('regression: NAMED still masks real KEY=value and key: value lines', async () => {
+  expect(mask('API_KEY=abc123def456')).toBe('API_KEY=[SECRET#1]')
+  expect(mask('export DB_PASSWORD=hunter2hunter2')).toBe('export DB_PASSWORD=[SECRET#1]')
+  expect(mask('DB_PASSWORD="hunter2 x"')).toBe('DB_PASSWORD="[SECRET#1]"')
+  expect(mask('"api_key": "abc123def456"')).toBe('"api_key": "[SECRET#1]"')
+  expect(mask('api_key: abc123def456')).toBe('api_key: [SECRET#1]')
+  expect(mask("  secret_token: 'xyz789xyz789'")).toBe("  secret_token: '[SECRET#1]'")
+  expect(mask('a=1\nAPI_KEY=abc123def456\n')).toBe('a=1\nAPI_KEY=[SECRET#1]\n')
+})
+
+test('regression: NAMED linear on long indented lines', async () => {
+  for (const s of [' '.repeat(1_000_000) + 'x', ('  TOKEN' + ' '.repeat(50)).repeat(20000), '"token"'.repeat(150000)]) {
+    const t = Date.now()
+    mask(s)
+    expect(Date.now() - t).toBeLessThan(1000)
+  }
+})
+
+test('regression: base64 payloads are opaque and counted as images', async () => {
+  const P = 'QUJD0812345678QUJD'
+  const shapes: unknown[] = [
+    { type: 'parts', file: { pages: [{ base64: P }] } },
+    { content: [{ type: 'image', data: P, mimeType: 'image/png' }] },
+    { type: 'notebook', file: { cells: [{ outputs: [{ data: { 'image/png': P, 'text/plain': 'tel 0812345678' } }] }] } },
+  ]
+  for (const v of shapes) {
+    const r = maskDeep(v, cfg) as { value: unknown; images: number }
+    expect([v, JSON.stringify(r.value).includes(P)]).toEqual([v, true])
+    expect([v, r.images >= 1]).toEqual([v, true])
+  }
+  const nb = maskDeep(shapes[2], cfg) as { value: any }
+  expect(JSON.stringify(nb.value)).toContain('tel [PHONE#1]')
+})
+
+test('regression: EMAIL leaves package versions and git remotes alone', async () => {
+  for (const s of ['react@18.2.0', 'claude-code@2.1.353', 'git@github.com:org/repo.git'])
+    expect([s, mask(s)]).toEqual([s, s])
+  expect(mask('somchai.test@gmail.com')).toBe('[EMAIL#1]')
+  expect(mask('a.b@company.co.th')).toBe('[EMAIL#1]')
+  expect(mask('mail a.b@company.co.th.')).toBe('mail [EMAIL#1].')
+})
+
+test('regression: more phone and key formats', async () => {
+  expect(mask('tel 08-1234-5678')).toBe('tel [PHONE#1]')
+  expect(mask('tel 0-2123-4567')).toBe('tel [PHONE#1]')
+  for (const k of ['sk-proj-' + 'Ab_-'.repeat(10), 'sk_live_' + 'a1B2'.repeat(6), 'rk_live_' + 'a1B2'.repeat(6)])
+    expect([k, mask('k ' + k)]).toEqual([k, 'k [SECRET#1]'])
+  expect(mask('task-runner-config-file-name')).toBe('task-runner-config-file-name')
+})
+
+test('regression: BANK keyword precision', async () => {
+  expect(mask('กรุงเทพ โทร 0812345678')).toBe('กรุงเทพ โทร [PHONE#1]')
+  expect(mask('account_id: 123456789012')).toBe('account_id: 123456789012')
+  expect(mask('ธนาคารกรุงเทพ 123-4-56789-0')).toContain('[BANK#1]')
+  expect(mask('BBL 123-4-56789-0')).toContain('[BANK#1]')
+  expect(mask('account 1234567890')).toContain('[BANK#1]')
+})
+
+test('performance: new phone and key shapes on long runs', async () => {
+  for (const s of ['0-'.repeat(500000), 'sk-'.repeat(300000), 'sk_live_'.repeat(100000), 'a@'.repeat(500000) + 'b', 'a.'.repeat(500000) + '@b']) {
+    const t = Date.now()
+    mask(s)
+    expect(Date.now() - t).toBeLessThan(1000)
+  }
+})
