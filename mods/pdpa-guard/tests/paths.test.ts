@@ -31,3 +31,32 @@ test('config', async () => {
   expect(config({})).toEqual({ maskEmail: true, blockImages: false, allowPaths: [] })
   expect(config({ allowPaths: ' a/**, ,b ', blockImages: 'on', maskEmail: 'off' })).toEqual({ maskEmail: false, blockImages: true, allowPaths: ['a/**', 'b'] })
 })
+
+test('regression: command-word bypasses', async () => {
+  for (const c of ['sudo env', 'FOO=1 env', '/usr/bin/env', 'echo `env`', 'command env', 'time env', 'exec env', 'ls | xargs env', 'xargs printenv', 'sudo docker inspect x', 'FOO=1 export -p', 'echo $(env)', 'env -0', 'env -u X', 'env FOO=1'])
+    expect([c, typeof bashTouchesSecrets(c, [])]).toEqual([c, 'string'])
+})
+
+test('regression: glob and escape bypasses', async () => {
+  for (const c of ['cat .env*', 'cat .e?v', 'cat \\.env', 'cat .env\\', 'cat id_*', 'cat *.pem'])
+    expect([c, typeof bashTouchesSecrets(c, [])]).toEqual([c, 'string'])
+})
+
+test('regression: --opt=path', async () => {
+  expect(typeof bashTouchesSecrets('docker run --env-file=.env x', [])).toBe('string')
+})
+
+test('regression: .. traversal vs allow', async () => {
+  expect(isSecretPath('fixtures/../.env', ['fixtures/**'])).toBe(true)
+  expect(isSecretPath('fixtures/a/../.env.test', ['fixtures/**'])).toBe(false)
+  expect(isSecretPath('a/x/b/.env', ['a/**/b/.env'])).toBe(false)
+  expect(isSecretPath('a/b/.env', ['a/**/b/.env'])).toBe(false)
+})
+
+test('regression: false positives pass', async () => {
+  for (const c of ['jq .key package.json', 'env FOO=1 npm test', 'env -u X npm test', 'cat .env.local.example', 'ls *.ts', 'rm *'])
+    expect([c, bashTouchesSecrets(c, [])]).toEqual([c, null])
+  expect(isSecretPath('.key', [])).toBe(false)
+  expect(isSecretPath('api.key', [])).toBe(true)
+  expect(isSecretPath('.env.local.example', [])).toBe(false)
+})

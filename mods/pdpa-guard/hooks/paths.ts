@@ -1,4 +1,4 @@
-const SAFE_ENV = /^\.env\.(example|sample|template)$/
+const SAFE_ENV = /^\.env.*\.(example|sample|template)$/
 
 function basename(p: string): string {
   const s = p.replace(/\/+$/, '')
@@ -8,7 +8,7 @@ function basename(p: string): string {
 function secretName(b: string): boolean {
   if (SAFE_ENV.test(b)) return false
   if (b === '.env' || b.startsWith('.env.')) return true
-  if (/\.(pem|key|p12|pfx)$/.test(b)) return true
+  if (/^.+\.(pem|key|p12|pfx)$/.test(b)) return true
   if (/^id_(rsa|ed25519|ecdsa)/.test(b)) return !b.endsWith('.pub')
   if (/^credentials.*\.json$/.test(b)) return true
   return b === '.npmrc' || b === '.pypirc' || b === '.netrc'
@@ -17,17 +17,27 @@ function secretName(b: string): boolean {
 function globToRegExp(glob: string): RegExp {
   let re = ''
   for (let i = 0; i < glob.length; i++) {
-    const c = glob[i]
+    const c = glob[i] as string
     if (c === '*') {
-      if (glob[i + 1] === '*') { re += '.*'; i++; if (glob[i + 1] === '/') i++ } else re += '[^/]*'
+      if (glob[i + 1] === '*') { i++; if (glob[i + 1] === '/') { i++; re += '(.*/)?' } else re += '.*' } else re += '[^/]*'
     } else if (c === '?') re += '[^/]'
     else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&')
   }
   return new RegExp('^' + re + '$')
 }
 
+function normalize(path: string): string {
+  const out: string[] = []
+  for (const part of path.split('/')) {
+    if (part === '.' || (part === '' && out.length > 0)) continue
+    if (part === '..' && out.length > 0 && out[out.length - 1] !== '..' && out[out.length - 1] !== '') out.pop()
+    else out.push(part)
+  }
+  return out.join('/')
+}
+
 function allowed(path: string, allow: string[]): boolean {
-  const p = path.replace(/^\.\//, '')
+  const p = normalize(path)
   return allow.some(g => {
     const re = globToRegExp(g.replace(/^\.\//, ''))
     if (re.test(p)) return true
@@ -44,20 +54,70 @@ export function isSecretPath(path: string, allow: string[]): boolean {
 }
 
 const SEP = /[\s;|&<>()]+/
+const CANON = ['.env', '.env.local', '.env.production', 'id_rsa', 'id_ed25519', 'id_ecdsa', 'x.pem', 'x.key', 'x.p12', 'x.pfx', 'credentials.json', '.npmrc', '.netrc', '.pypirc']
+const WRAPPERS = new Set(['sudo', 'command', 'exec', 'time', 'nohup', 'xargs', 'builtin', 'nice'])
+
+function clean(t: string): string {
+  return t.replace(/["'\\]/g, '')
+}
+
+function envReason(w: string[]): string | null {
+  let i = 0
+  for (let guard = 0; guard < 20 && i < w.length; guard++) {
+    const cmd = basename(w[i] as string)
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[i] as string)) { i++; continue }
+    if (WRAPPERS.has(cmd)) {
+      i++
+      while (i < w.length && (w[i] as string).startsWith('-')) i++
+      continue
+    }
+    if (cmd === 'env') {
+      i++
+      while (i < w.length) {
+        const t = w[i] as string
+        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) i++
+        else if (t === '-u' || t === '-C' || t === '-S') i += 2
+        else if (t.startsWith('-')) i++
+        else break
+      }
+      if (i >= w.length) return 'env prints environment secrets'
+      continue
+    }
+    if (cmd === 'printenv') return 'printenv prints environment secrets'
+    if (cmd === 'export' && w[i + 1] === '-p') return 'export -p prints environment secrets'
+    if (cmd === 'set' && i === w.length - 1) return 'bare set prints environment secrets'
+    if (cmd === 'docker' && w[i + 1] === 'inspect') return 'docker inspect exposes container env'
+    return null
+  }
+  return null
+}
+
+function globReason(t: string, allow: string[]): string | null {
+  const b = basename(t)
+  if (!/[*?[]/.test(b) || /^[*?]+$/.test(b)) return null
+  let re: RegExp
+  try { re = globToRegExp(b) } catch { return null }
+  if (CANON.some(n => re.test(n) && !allowed(t.slice(0, t.length - b.length) + n, allow))) return `glob may match a secret file (${b})`
+  return null
+}
 
 export function bashTouchesSecrets(command: string, allow: string[]): string | null {
-  for (const seg of command.split(/[;|&()\n]+/)) {
-    const w = seg.trim().split(/\s+/).map(t => t.replace(/["'`]/g, ''))
-    if (w[0] === 'env' || w[0] === 'printenv') return `${w[0]} prints environment secrets`
-    if (w[0] === 'export' && w[1] === '-p') return 'export -p prints environment secrets'
-    if (w[0] === 'set' && w.length === 1) return 'bare set prints environment secrets'
-    if (w[0] === 'docker' && w[1] === 'inspect') return 'docker inspect exposes container env'
+  for (const seg of command.split(/[;|&()\n`]+/)) {
+    const w = seg.trim().split(/\s+/).filter(Boolean).map(clean)
+    const r = envReason(w)
+    if (r) return r
   }
   for (const raw of command.split(SEP)) {
-    const t = raw.replace(/["'`]/g, '')
+    const t = clean(raw)
     if (!t) continue
-    if (/^\/proc\/[^/]+\/environ$/.test(t)) return 'reads process environment'
-    if (isSecretPath(t, allow)) return `touches secret file ${basename(t)}`
+    const eq = t.indexOf('=')
+    for (const x of eq >= 0 ? [t, t.slice(eq + 1)] : [t]) {
+      if (!x) continue
+      if (/^\/proc\/[^/]+\/environ$/.test(x)) return 'reads process environment'
+      if (isSecretPath(x, allow)) return `touches secret file ${basename(x)}`
+      const g = globReason(x, allow)
+      if (g) return g
+    }
   }
   return null
 }
