@@ -100,3 +100,9 @@ test('Bearer tokens masked', async () => {
   expect(mask('Authorization: Bearer abcdefghijklmnopqrstuvwxyz123')).toBe('Authorization: Bearer [SECRET#1]')
   expect(mask('Bearer short')).toBe('Bearer short')
 })
+
+test('regression: NAMED does not cross newlines', async () => {
+  expect(mask('API_KEY=\nDB_PASSWORD=\n')).toBe('API_KEY=\nDB_PASSWORD=\n')
+  expect(mask('API_KEY=\nfoo')).toBe('API_KEY=\nfoo')
+  expect(mask('API_KEY = abc123def456')).toBe('API_KEY = [SECRET#1]')
+})

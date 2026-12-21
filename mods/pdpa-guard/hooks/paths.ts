@@ -80,13 +80,13 @@ function envReason(w: string[]): string | null {
         else if (t.startsWith('-')) i++
         else break
       }
-      if (i >= w.length) return 'env prints environment secrets'
+      if (i >= w.length) return 'env แสดงค่า environment ที่อาจมีความลับ'
       continue
     }
-    if (cmd === 'printenv') return 'printenv prints environment secrets'
-    if (cmd === 'export' && w[i + 1] === '-p') return 'export -p prints environment secrets'
-    if (cmd === 'set' && i === w.length - 1) return 'bare set prints environment secrets'
-    if (cmd === 'docker' && w[i + 1] === 'inspect') return 'docker inspect exposes container env'
+    if (cmd === 'printenv') return 'printenv แสดงค่า environment ที่อาจมีความลับ'
+    if (cmd === 'export' && w[i + 1] === '-p') return 'export -p แสดงค่า environment ที่อาจมีความลับ'
+    if (cmd === 'set' && i === w.length - 1) return 'set แสดงค่า environment ที่อาจมีความลับ'
+    if (cmd === 'docker' && w[i + 1] === 'inspect') return 'docker inspect เปิดเผย environment ของ container'
     return null
   }
   return null
@@ -97,7 +97,7 @@ function globReason(t: string, allow: string[]): string | null {
   if (!/[*?[]/.test(b) || /^[*?]+$/.test(b)) return null
   let re: RegExp
   try { re = globToRegExp(b) } catch { return null }
-  if (CANON.some(n => re.test(n) && !allowed(t.slice(0, t.length - b.length) + n, allow))) return `glob may match a secret file (${b})`
+  if (CANON.some(n => re.test(n) && !allowed(t.slice(0, t.length - b.length) + n, allow))) return `glob อาจตรงกับไฟล์ความลับ (${b})`
   return null
 }
 
@@ -114,7 +114,7 @@ export function bashTouchesSecrets(command: string, allow: string[]): string | n
     for (const x of eq >= 0 ? [t, t.slice(eq + 1)] : [t]) {
       if (!x) continue
       if (/^\/proc\/[^/]+\/environ$/.test(x)) return 'reads process environment'
-      if (isSecretPath(x, allow)) return `touches secret file ${basename(x)}`
+      if (isSecretPath(x, allow)) return `แตะไฟล์ความลับ ${basename(x)}`
       const g = globReason(x, allow)
       if (g) return g
     }

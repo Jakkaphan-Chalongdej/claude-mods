@@ -45,7 +45,7 @@ export const TOKENS: RegExp[] = [
   /AIza[\w-]{35}/g,
   /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g,
 ]
-export const NAMED = /(?<![\w.-])([\w.-]{0,64}?(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY)[\w.-]{0,64})(["']?)(\s*[:=]\s*)(?:"([^"\n]*)"|'([^'\n]*)'|([^\s"',;]+))/gi
+export const NAMED = /(?<![\w.-])([\w.-]{0,64}?(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY)[\w.-]{0,64})(["']?)([ \t]*[:=][ \t]*)(?:"([^"\n]*)"|'([^'\n]*)'|([^\s"',;]+))/gi
 export const THAI_ID = new RegExp(`${NB}\\d[-\\s]?\\d{4}[-\\s]?\\d{5}[-\\s]?\\d{2}[-\\s]?\\d${NA}`, 'g')
 export const BANK = new RegExp(
   `((?<![A-Za-z])(?:account|acct|SCB|KBank|BBL|KTB|BAY|TTB)(?![A-Za-z])|บัญชี|กสิกร|ไทยพาณิชย์|กรุงเทพ|กรุงไทย)([\\s\\S]{0,30}?)${NB}(\\d{3}-?\\d-?\\d{5}-?\\d|\\d{10,12})${NA}`,
