@@ -135,3 +135,93 @@ test('Edit, Write, NotebookEdit and Grep on a secret path are denied', async ($,
   expect(ran.n).toBe(0)
 })
 
+
+// the file on disk as $.fs sees it: null is a missing file
+const disk = (on: any, files: Record<string, string | null>, reads: string[] = []) => {
+  on('fs.exists', ($$: any, e: any) => ({ value: typeof files[e.path] === 'string' }))
+  on('fs.read', ($$: any, e: any) => {
+    reads.push(e.path)
+    const t = files[e.path]
+    if (typeof t !== 'string') throw new Error(`fs.read ${e.path} failed: ENOENT`)
+    return { value: t }
+  })
+  return reads
+}
+
+test('writing a masked label back to disk is denied', async ($, on) => {
+  const ran = { n: 0 }
+  for (const tool of ['Write', 'Edit', 'NotebookEdit']) answer(on, tool, { result: 'ok' }, ran)
+  disk(on, { '/p/a.txt': 'mail somchai here', '/p/n.ipynb': '{}' })
+  const cases: any[] = [
+    { tool: 'Write', file_path: '/p/new.txt', content: 'to [EMAIL#1]' },
+    { tool: 'Write', file_path: '/p/a.txt', content: 'id [TH-ID#2]' },
+    { tool: 'Edit', file_path: '/p/a.txt', old_string: 'somchai', new_string: '[EMAIL#1]' },
+    { tool: 'NotebookEdit', notebook_path: '/p/n.ipynb', new_source: 'k = "[SECRET#1]"' },
+  ]
+  for (const c of cases) {
+    const r: any = await $.tool.call(c)
+    expect([c, typeof r.deny === 'string' && r.deny.startsWith('pdpa-guard:') && /[\u0E00-\u0E7F]/.test(r.deny)]).toEqual([c, true])
+  }
+  expect(ran.n).toBe(0)
+  const r: any = await $.tool.call({ tool: 'Write', file_path: '/p/new.txt', content: 'to [EMAIL#1]' })
+  expect(r.deny).toContain('[EMAIL#1]')
+})
+
+test('a label already in the file on disk, or no label at all, may be written', async ($, on) => {
+  const ran = { n: 0 }
+  for (const tool of ['Write', 'Edit', 'NotebookEdit']) answer(on, tool, { result: 'ok' }, ran)
+  const reads = disk(on, { '/p/doc.md': 'the label [EMAIL#1] is shown like this', '/p/n.ipynb': '{"src": "[BANK#3]"}' })
+  const ok: any[] = [
+    { tool: 'Edit', file_path: '/p/doc.md', old_string: 'shown', new_string: 'shown: [EMAIL#1]' },
+    { tool: 'Write', file_path: '/p/doc.md', content: 'the label [EMAIL#1] stays' },
+    { tool: 'NotebookEdit', notebook_path: '/p/n.ipynb', new_source: '[BANK#3]' },
+  ]
+  for (const c of ok) {
+    const r: any = await $.tool.call(c)
+    expect([c, r.deny ?? r.isError ?? false]).toEqual([c, false])
+  }
+  expect(ran.n).toBe(3)
+  reads.length = 0
+  const plain: any = await $.tool.call({ tool: 'Write', file_path: '/p/x.txt', content: 'no labels [x#1]' })
+  expect(plain.deny).toBeUndefined()
+  expect(reads.length).toBe(0)
+  expect(ran.n).toBe(4)
+})
+
+test('Grep with a glob that matches secret files is denied', async ($, on) => {
+  const ran = answer(on, 'Grep', { result: 'x' })
+  for (const glob of ['.env*', '**/.env*', '*.{pem,key}']) {
+    const r: any = await $.tool.call({ tool: 'Grep', pattern: 'KEY', glob } as any)
+    expect([glob, r.deny?.includes('pdpa-guard')]).toEqual([glob, true])
+  }
+  expect(ran.n).toBe(0)
+  const ok: any = await $.tool.call({ tool: 'Grep', pattern: 'KEY', glob: '*.ts' } as any)
+  expect(ok.deny).toBeUndefined()
+  expect(ran.n).toBe(1)
+})
+
+test('allowPaths lets a fixture .env be read', { options: { allowPaths: 'fixtures/**' } }, async ($, on) => {
+  const ran = answer(on, 'Read', { result: { type: 'text', file: { content: 'A=1' } } })
+  const r: any = await $.tool.call({ tool: 'Read', file_path: '/p/fixtures/.env' })
+  expect(r.deny).toBeUndefined()
+  expect(ran.n).toBe(1)
+  const other: any = await $.tool.call({ tool: 'Read', file_path: '/p/other/.env' })
+  expect(other.deny).toContain('pdpa-guard')
+  expect(ran.n).toBe(1)
+})
+
+test('maskEmail off leaves emails in results', { options: { maskEmail: 'off' } }, async ($, on) => {
+  answer(on, 'mcp__x__y', { result: { content: [{ type: 'text', text: 'mail somchai@gmail.com tel 0812345678' }] } })
+  const r: any = await $.tool.call({ tool: 'mcp__x__y' } as any)
+  expect(text(r)).toContain('somchai@gmail.com')
+  expect(text(r)).toContain('[PHONE#1]')
+})
+
+test('a file that cannot be read for the label check denies with the guard-failed text', async ($, on) => {
+  const ran = answer(on, 'Write', { result: 'ok' })
+  on('fs.exists', () => ({ value: true }))
+  on('fs.read', () => { throw new Error('over 4 MiB') })
+  const r: any = await $.tool.call({ tool: 'Write', file_path: '/p/big.txt', content: '[PHONE#1]' })
+  expect(r.deny).toBe('pdpa-guard: ตรวจไม่สำเร็จ จึงบล็อกไว้ก่อน')
+  expect(ran.n).toBe(0)
+})

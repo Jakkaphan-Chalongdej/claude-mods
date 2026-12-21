@@ -2,9 +2,9 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import { atom, read, update } from 'claude-code'
 import { config, type Config } from './config'
-import { Labeler, type Counts } from './detect'
+import { Labeler, labelsIn, type Counts } from './detect'
 import { maskDeep, maskText } from './mask'
-import { bashTouchesSecrets, isSecretPath } from './paths'
+import { bashTouchesSecrets, globTouchesSecrets, isSecretPath } from './paths'
 
 // Everything that touches $ lives in this file; config, paths, detect and mask are pure.
 
@@ -63,21 +63,33 @@ async function maskRan($: EngineInterface, e: any, ran: any) {
 }
 
 // the pure rules: a deny text, or null to let the call through
-const filePathRule = (e: any) => isSecretPath(e.file_path, cfg.allowPaths) ? secretDeny(e.file_path) : null
 const readRule = (e: any) => {
   if (isSecretPath(e.file_path, cfg.allowPaths)) return secretDeny(e.file_path)
   if (cfg.blockImages && IMAGE.test(e.file_path))
     return { deny: 'pdpa-guard: ไฟล์ภาพ/PDF ตรวจข้อมูลส่วนบุคคลไม่ได้ จึงบล็อกไว้ (ปิดได้ที่ blockImages)' }
   return null
 }
-const notebookRule = (e: any) => isSecretPath(e.notebook_path, cfg.allowPaths) ? secretDeny(e.notebook_path) : null
 const grepRule = (e: any) => {
   for (const p of [e.path, e.glob]) if (typeof p === 'string' && isSecretPath(p, cfg.allowPaths)) return secretDeny(p)
-  return null
+  const why = typeof e.glob === 'string' ? globTouchesSecrets(e.glob, cfg.allowPaths) : null
+  return why === null ? null : { deny: `pdpa-guard: ${why}` }
 }
 const bashRule = (e: any) => {
   const why = bashTouchesSecrets(e.command, cfg.allowPaths)
   return why === null ? null : { deny: `pdpa-guard: ${why}` }
+}
+
+// a write that carries a label the model only saw masked would put the label over the real
+// value: deny unless the file on disk already holds that label text (a missing file is empty)
+async function writeRule($: EngineInterface, path: unknown, text: unknown) {
+  if (isSecretPath(path as string, cfg.allowPaths)) return secretDeny(path as string)
+  const labels = labelsIn(typeof text === 'string' ? text : '')
+  if (labels.length === 0) return null
+  const p = path as string
+  const current = (await $.fs.exists(p)) ? await $.fs.read(p) : ''
+  const missing = labels.find(l => !String(current).includes(l))
+  return missing === undefined ? null
+    : { deny: `pdpa-guard: ข้อความที่จะเขียนมีป้ายที่ถูกซ่อนไว้ (${missing}) ห้ามเขียนทับข้อมูลจริง ให้ถามบอส` }
 }
 
 export const register: Register = (on, options) => {
@@ -85,11 +97,11 @@ export const register: Register = (on, options) => {
 
   on('tool.call', { tool: 'Read' }, ($, e: any, next: any) => readRule(e) ?? next(e))
     .catch(($, e, next: any) => next.called ? next(e) : { deny: GUARD_FAILED })
-  on('tool.call', { tool: 'Edit' }, ($, e: any, next: any) => filePathRule(e) ?? next(e))
+  on('tool.call', { tool: 'Edit' }, async ($, e: any, next: any) => (await writeRule($, e.file_path, e.new_string)) ?? next(e))
     .catch(($, e, next: any) => next.called ? next(e) : { deny: GUARD_FAILED })
-  on('tool.call', { tool: 'Write' }, ($, e: any, next: any) => filePathRule(e) ?? next(e))
+  on('tool.call', { tool: 'Write' }, async ($, e: any, next: any) => (await writeRule($, e.file_path, e.content)) ?? next(e))
     .catch(($, e, next: any) => next.called ? next(e) : { deny: GUARD_FAILED })
-  on('tool.call', { tool: 'NotebookEdit' }, ($, e: any, next: any) => notebookRule(e) ?? next(e))
+  on('tool.call', { tool: 'NotebookEdit' }, async ($, e: any, next: any) => (await writeRule($, e.notebook_path, e.new_source)) ?? next(e))
     .catch(($, e, next: any) => next.called ? next(e) : { deny: GUARD_FAILED })
   on('tool.call', { tool: 'Grep' }, ($, e: any, next: any) => grepRule(e) ?? next(e))
     .catch(($, e, next: any) => next.called ? next(e) : { deny: GUARD_FAILED })

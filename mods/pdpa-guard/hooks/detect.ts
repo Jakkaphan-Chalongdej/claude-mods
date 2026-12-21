@@ -64,6 +64,11 @@ export const PHONE_LAND = new RegExp(`${NB}0(?:[2-7][-\\s]?\\d{3}|[-\\s]?[2-7]\\
 // a letter TLD keeps react@18.2.0 out; git@host is a remote, not a person
 export const EMAIL = /(?<![\w.+-])(?!git@)[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?![\w-])(?!\.[\w-])/g
 
+// the labels this mod writes, as they read in text the model sends back
+export function labelsIn(text: string): string[] {
+  return [...new Set(text.match(/\[(?:TH-ID|PHONE|EMAIL|BANK|SECRET)#\d+\]/g) ?? [])]
+}
+
 export function isPlaceholder(v: string): boolean {
   return v === '' || /^<.*>$/.test(v) || /^x+$/i.test(v) || /^changeme$/i.test(v) || /^\[[A-Z-]+#\d+\]$/.test(v)
 }
