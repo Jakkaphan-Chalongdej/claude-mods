@@ -1,10 +1,11 @@
 import type { Config } from './config'
-import { BANK, EMAIL, NAMED, PEM, PHONE_LAND, PHONE_MOBILE, THAI_ID, TOKENS, emailAllowed, isPlaceholder, thaiIdValid } from './detect'
+import { BANK, BEARER, EMAIL, NAMED, PEM, PHONE_LAND, PHONE_MOBILE, THAI_ID, TOKENS, emailAllowed, isPlaceholder, thaiIdValid } from './detect'
 import { Labeler, type Counts } from './detect'
 
 export function maskText(text: string, cfg: Config, lb: Labeler): string {
   let s = text.replace(PEM, m => lb.label('SECRET', m))
   for (const re of TOKENS) s = s.replace(re, m => lb.label('SECRET', m))
+  s = s.replace(BEARER, (_m, pre: string, tok: string) => pre + lb.label('SECRET', tok))
   s = s.replace(NAMED, (m, name: string, q: string, sep: string, dq?: string, sq?: string, bare?: string) => {
     const v = dq ?? sq ?? bare ?? ''
     if (isPlaceholder(v)) return m

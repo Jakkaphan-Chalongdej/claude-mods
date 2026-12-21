@@ -74,3 +74,29 @@ test('performance on 1MB digit run', async () => {
   mask('9'.repeat(1_000_000) + ' a@b.co')
   expect(Date.now() - t).toBeLessThan(1000)
 })
+
+test('regression: NAMED linear on pathological names', async () => {
+  for (const s of ['TOKEN'.repeat(200000), 'password-'.repeat(100000)]) {
+    const t = Date.now()
+    mask(s)
+    expect(Date.now() - t).toBeLessThan(1000)
+  }
+})
+
+test('regression: truncated and huge PEM masked', async () => {
+  expect(mask('-----BEGIN RSA PRIVATE KEY-----\nMIIEabc\nxyz')).toBe('[SECRET#1]')
+  const big = '-----BEGIN PRIVATE KEY-----\n' + 'A'.repeat(30000) + '\n-----END PRIVATE KEY-----'
+  expect(mask(big)).toBe('[SECRET#1]')
+})
+
+test('regression: BANK keywords respect word boundaries', async () => {
+  expect(mask('maybay 1234567890')).toBe('maybay 1234567890')
+  expect(mask('BAYONET 1234567890')).toBe('BAYONET 1234567890')
+  expect(mask('KBank 123-4-56789-0')).toContain('[BANK#1]')
+  expect(mask('SCB: 1234567890')).toContain('[BANK#1]')
+})
+
+test('Bearer tokens masked', async () => {
+  expect(mask('Authorization: Bearer abcdefghijklmnopqrstuvwxyz123')).toBe('Authorization: Bearer [SECRET#1]')
+  expect(mask('Bearer short')).toBe('Bearer short')
+})
