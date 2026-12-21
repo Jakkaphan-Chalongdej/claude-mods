@@ -34,20 +34,31 @@ async function report($: EngineInterface, tool: string, counts: Counts, images: 
   } catch {}
 }
 
+// masking runs inside its own try/catch and answers the deny itself: a deny returned normally is
+// honored after next ran, and the raw result is never what comes back
 async function mask($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
   const ran = await next(e)
   if (ran.deny) return ran
+  try {
+    return await maskRan($, e, ran)
+  } catch {
+    return { deny: MASK_FAILED }
+  }
+}
+
+async function maskRan($: EngineInterface, e: any, ran: any) {
   if (ran.isError) {
     const lb = new Labeler()
     const masked = maskText(String(ran.text ?? ''), cfg, lb)
     const counts = lb.counts()
     if (total(counts) === 0) return ran
-    await report($, e.tool, counts, 0)
+    void report($, e.tool, counts, 0).catch(() => {})
     return { deny: masked }
   }
   const m = maskDeep(ran.result, cfg)
   if (total(m.counts) === 0 && m.images === 0) return ran
-  await report($, e.tool, m.counts, m.images)
+  // fire and forget: a hung toast must not stall the tool result
+  void report($, e.tool, m.counts, m.images).catch(() => {})
   return { result: m.value, context: ran.context }
 }
 
@@ -86,5 +97,5 @@ export const register: Register = (on, options) => {
     .catch(($, e, next: any) => next.called ? next(e) : { deny: GUARD_FAILED })
 
   // every tool, MCP included: let it run, then mask what the model would read
-  on('tool.call', mask).catch(($, e, next: any) => next.called ? { deny: MASK_FAILED } : next(e))
+  on('tool.call', mask).catch(() => ({ deny: MASK_FAILED }))
 }
