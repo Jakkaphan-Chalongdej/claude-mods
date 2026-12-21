@@ -4,6 +4,7 @@
   "description": "PDPA guard: blocks secret files (.env, keys) and masks Thai personal data in tool results before it reaches the chat",
   "author": { "name": "jakkaphan.c" },
   "license": "MIT",
+  "types": "./types/index.d.ts",
   "userConfig": {
     "maskEmail": { "type": "string", "title": "Mask email", "description": "Mask email addresses in tool results", "default": "on", "options": ["on", "off"] },
     "blockImages": { "type": "string", "title": "Block images", "description": "Block reading image files", "default": "off", "options": ["on", "off"] },
