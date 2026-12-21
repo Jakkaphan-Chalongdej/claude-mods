@@ -1,0 +1,62 @@
+export type Kind = 'TH-ID' | 'PHONE' | 'EMAIL' | 'BANK' | 'SECRET'
+export type Counts = Partial<Record<Kind, number>>
+
+export function thaiIdValid(d: string): boolean {
+  if (!/^\d{13}$/.test(d)) return false
+  let sum = 0
+  for (let i = 0; i < 12; i++) sum += Number(d[i]) * (13 - i)
+  return (11 - (sum % 11)) % 10 === Number(d[12])
+}
+
+// Stable labels per value within one result. Stores values only in memory for
+// the lifetime of one masking call; counts() exposes numbers only.
+export class Labeler {
+  private seen = new Map<string, number>()
+  private n: Counts = {}
+  label(kind: Kind, value: string): string {
+    const key = kind + '\0' + value
+    let i = this.seen.get(key)
+    if (i === undefined) {
+      i = (this.n[kind] ?? 0) + 1
+      this.n[kind] = i
+      this.seen.set(key, i)
+    }
+    return `[${kind}#${i}]`
+  }
+  counts(): Counts {
+    return { ...this.n }
+  }
+}
+
+// All patterns are anchored by lookbehinds or literals so they stay linear on long digit/word runs.
+const NB = '(?<![\\d.])'
+const NA = '(?!\\d)(?!\\.\\d)'
+
+export const PEM = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]{0,20000}?-----END [A-Z ]*PRIVATE KEY-----/g
+export const TOKENS: RegExp[] = [
+  /sk-ant-[\w-]{20,}/g,
+  /sk-[A-Za-z0-9]{20,}/g,
+  /gh[pousr]_[A-Za-z0-9]{30,}/g,
+  /github_pat_\w{20,}/g,
+  /AKIA[0-9A-Z]{16}/g,
+  /xox[bpas]-[\w-]{10,}/g,
+  /AIza[\w-]{35}/g,
+  /eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g,
+]
+export const NAMED = /(?<![\w.-])([\w.-]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY)[\w.-]*)(["']?)(\s*[:=]\s*)(?:"([^"\n]*)"|'([^'\n]*)'|([^\s"',;]+))/gi
+export const THAI_ID = new RegExp(`${NB}\\d[-\\s]?\\d{4}[-\\s]?\\d{5}[-\\s]?\\d{2}[-\\s]?\\d${NA}`, 'g')
+export const BANK = new RegExp(
+  `(บัญชี|account|acct|SCB|KBank|กสิกร|ไทยพาณิชย์|กรุงเทพ|กรุงไทย|BBL|KTB|BAY|TTB)([\\s\\S]{0,30}?)${NB}(\\d{3}-?\\d-?\\d{5}-?\\d|\\d{10,12})${NA}`,
+  'gi',
+)
+export const PHONE_MOBILE = new RegExp(`${NB}(?:\\+66[-\\s]?|0)[689]\\d[-\\s]?\\d{3}[-\\s]?\\d{4}${NA}`, 'g')
+export const PHONE_LAND = new RegExp(`${NB}0[2-7][-\\s]?\\d{3}[-\\s]?\\d{4}${NA}`, 'g')
+export const EMAIL = /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
+
+export function isPlaceholder(v: string): boolean {
+  return v === '' || /^<.*>$/.test(v) || /^x+$/i.test(v) || /^changeme$/i.test(v) || /^\[[A-Z-]+#\d+\]$/.test(v)
+}
+
+export function emailAllowed(e: string): boolean {
+  return /^noreply@anthropic\.com$/i.test(e) || /@example\.(com|org)$/i.test(e)
+}
