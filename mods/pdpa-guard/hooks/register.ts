@@ -16,7 +16,7 @@ let cfg: Config = config({})
 const IMAGE = /\.(png|jpe?g|gif|webp|pdf)$/i
 const GUARD_FAILED = 'pdpa-guard: ตรวจไม่สำเร็จ จึงบล็อกไว้ก่อน'
 const MASK_FAILED = 'pdpa-guard: ซ่อนข้อมูลไม่สำเร็จ จึงไม่ส่งผลลัพธ์'
-const secretDeny = (p: string) => ({ deny: `pdpa-guard: ${p} เป็นไฟล์ความลับ ห้ามอ่าน ถ้าจำเป็นให้ถามบอสก่อน` })
+const secretDeny = (p: string) => ({ deny: `pdpa-guard: ${p} เป็นไฟล์ความลับ ห้ามอ่าน ถ้าจำเป็นให้ถามผู้ใช้ก่อน` })
 
 const summary = (c: Counts) => Object.entries(c).map(([k, n]) => `${k}×${n}`).join(', ')
 const total = (c: Counts) => Object.values(c).reduce((a, n) => a + (n ?? 0), 0)
@@ -102,7 +102,7 @@ async function writeRule($: EngineInterface, path: unknown, text: unknown) {
   const current = (await $.fs.exists(p)) ? await $.fs.read(p) : ''
   const missing = labels.find(l => !String(current).includes(l))
   return missing === undefined ? null
-    : { deny: `pdpa-guard: ข้อความที่จะเขียนมีป้ายที่ถูกซ่อนไว้ (${missing}) ห้ามเขียนทับข้อมูลจริง ให้ถามบอส` }
+    : { deny: `pdpa-guard: ข้อความที่จะเขียนมีป้ายที่ถูกซ่อนไว้ (${missing}) ห้ามเขียนทับข้อมูลจริง ให้ถามผู้ใช้` }
 }
 
 export const register: Register = (on, options) => {

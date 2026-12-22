@@ -1,6 +1,6 @@
 {
   "name": "pdpa-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PDPA guard: blocks secret files (.env, keys) and masks Thai personal data in tool results before it reaches the chat",
   "author": { "name": "jakkaphan.c" },
   "license": "MIT",
