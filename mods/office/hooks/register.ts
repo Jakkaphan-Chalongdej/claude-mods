@@ -59,7 +59,9 @@ async function tap($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
   return result
 }
 
-const officeUrl = () => `http://127.0.0.1:${cfg.port}/agent-office-doraemon.html`
+// /office opens the Doraemon office; /office <name> opens another page of the office folder
+const PAGES: Record<string, string> = { '': 'agent-office-doraemon.html', doraemon: 'agent-office-doraemon.html', neo: 'agent-office-neo.html' }
+const officeUrl = (page: string) => `http://127.0.0.1:${cfg.port}/${page}`
 
 async function isUp($: EngineInterface, url: string) {
   try { return (await $.http.fetch(url, { method: 'HEAD' })).ok } catch { return false }
@@ -67,11 +69,13 @@ async function isUp($: EngineInterface, url: string) {
 
 // /office: reuse a server already answering on the port (anyone's), else start one in the background,
 // then open the page in the default browser and give the link for Claude's own browser pane
-async function openOffice($: EngineInterface): Promise<string> {
-  const url = officeUrl()
+async function openOffice($: EngineInterface, name: string): Promise<string> {
+  const page = PAGES[name.trim().toLowerCase()]
+  if (!page) return `ไม่มีหน้า "${name.trim()}" ใช้ /office หรือ /office neo`
+  const url = officeUrl(page)
   let started = false
   if (!(await isUp($, url))) {
-    if (!(await $.fs.exists(`${cfg.officeDir}/agent-office-doraemon.html`))) return `ไม่พบหน้า office ที่ ${cfg.officeDir} ตั้งค่า officeDir ใน /config`
+    if (!(await $.fs.exists(`${cfg.officeDir}/${page}`))) return `ไม่พบหน้า office ที่ ${cfg.officeDir} ตั้งค่า officeDir ใน /config`
     const r = await $.process.run(['sh', '-c', 'nohup python3 -m http.server "$1" --bind 127.0.0.1 --directory "$2" >/dev/null 2>&1 & echo $!',
       'sh', String(cfg.port), cfg.officeDir], { timeoutMs: 5000 })
     const pid = Number(r.stdout.trim())
@@ -85,8 +89,8 @@ async function openOffice($: EngineInterface): Promise<string> {
   return `เปิด office แล้ว: ${url}${started ? ` (เปิด server ที่ port ${cfg.port})` : ''}`
 }
 
-async function officeCommand($: EngineInterface) {
-  return { text: await openOffice($) }
+async function officeCommand($: EngineInterface, e: any) {
+  return { text: await openOffice($, String(e.args ?? '')) }
 }
 
 // stop only the server this mod started; one the person started has no pid here
@@ -103,7 +107,7 @@ async function sessionEnd($: EngineInterface, e: any, next: (e: any) => Promise<
 // once a second: a crew idle for IDLE_MS gets its line cleared
 async function sessionStart($: EngineInterface, e: any, next: (e: any) => Promise<any>) {
   const result = await next(e)
-  await $.command.register({ name: 'office', description: 'เปิด Doraemon Office ในเบราว์เซอร์' })
+  await $.command.register({ name: 'office', description: 'เปิด Doraemon Office ในเบราว์เซอร์ (/office neo เปิดหน้า neo)' })
   $.clock.every(1000, async () => {
     const crew = await read($, crewAtom)
     if (crew.idleSince !== null && (await $.clock.now()) - crew.idleSince >= IDLE_MS) await show($, undefined)

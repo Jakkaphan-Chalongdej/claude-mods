@@ -21,9 +21,9 @@ const setup = (on: any, { up = false, upAfterSpawn = true, page = true } = {}) =
   on('command.run', () => ({}))
   return runs
 }
-const office = async ($: any) => {
+const office = async ($: any, args = '') => {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  return $.command.run({ command: 'office', args: '' })
+  return $.command.run({ command: 'office', args })
 }
 const spawns = (runs: string[][]) => runs.filter(r => r.join(' ').includes('http.server')).length
 const opens = (runs: string[][]) => runs.filter(r => r.join(' ').includes('open "$1"')).length
@@ -34,6 +34,21 @@ test('a running server is reused and the page opens', async ($, on) => {
   expect(spawns(runs)).toBe(0)
   expect(opens(runs)).toBe(1)
   expect(r.text).toContain('http://127.0.0.1:8765/agent-office-doraemon.html')
+})
+
+test('/office neo opens the neo page', async ($, on) => {
+  const runs = setup(on, { up: true })
+  const r = await office($, ' neo ')
+  expect(opens(runs)).toBe(1)
+  expect(runs.find(r => r.join(' ').includes('open "$1"'))!.at(-1)).toBe('http://127.0.0.1:8765/agent-office-neo.html')
+  expect(r.text).toContain('agent-office-neo.html')
+})
+
+test('an unknown page name says which pages there are', async ($, on) => {
+  const runs = setup(on, { up: true })
+  const r = await office($, 'nope')
+  expect(opens(runs)).toBe(0)
+  expect(r.text).toContain('neo')
 })
 
 test('no server: start one, remember its pid, open the page, stop it when the session ends', async ($, on) => {

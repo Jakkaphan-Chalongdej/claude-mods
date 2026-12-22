@@ -1,6 +1,6 @@
 {
   "name": "office",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Doraemon Office: feeds Claude Code activity to the office page, /office opens it, and a status line says who is doing what",
   "author": { "name": "jakkaphan.c" },
   "license": "MIT",
