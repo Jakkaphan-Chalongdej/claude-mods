@@ -1,8 +1,26 @@
 {
   "name": "custom-claude-mods",
-  "owner": { "name": "jakkaphan.c" },
+  "owner": {
+    "name": "jakkaphan.c"
+  },
   "plugins": [
-    { "name": "context-bar", "source": "./context-bar", "description": "Context, plan usage and cache countdown band above the prompt", "version": "0.5.2" },
-    { "name": "pdpa-guard", "source": "./pdpa-guard", "description": "Blocks secret files and masks Thai personal data (PDPA) before tool results reach the model", "version": "0.1.0" }
+    {
+      "name": "context-bar",
+      "source": "./context-bar",
+      "description": "Context, plan usage and cache countdown band above the prompt",
+      "version": "0.7.2"
+    },
+    {
+      "name": "office",
+      "source": "./office",
+      "description": "Doraemon Office feed, /office (and /office neo) and a who-is-doing-what status line",
+      "version": "0.2.0"
+    },
+    {
+      "name": "pdpa-guard",
+      "source": "./pdpa-guard",
+      "description": "Blocks secret files and masks Thai personal data (PDPA) before tool results reach the model",
+      "version": "0.1.1"
+    }
   ]
 }
